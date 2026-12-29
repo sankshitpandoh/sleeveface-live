@@ -1,0 +1,61 @@
+import type { Album } from './album';
+import { fitText } from './print';
+
+export const manMachine: Album = {
+  id: 'man-machine',
+  title: 'The Man-Machine',
+  artist: 'Kraftwerk',
+  year: 1978,
+  genre: 'rock',
+  shader: /* glsl */ `
+    // One of the four: powdered face, black hair, red shirt.
+    vec3 robot(vec3 under, vec2 uv, vec2 centre, float size) {
+      vec2 q = (uv - centre) / size;
+      if (abs(q.x) > 0.5 || q.y < -0.5 || q.y > 0.5) return under;
+      vec2 at = copyOf(uv, centre, vec2(size), 0.92 / size);
+      vec4 p = person(at);
+      float light = lit(p.rgb);
+      vec3 face = mix(vec3(0.05, 0.012, 0.016), vec3(0.98, 0.86, 0.80), smoothstep(0.38, 1.75, light));
+      vec3 shirt = mix(vec3(0.50, 0.01, 0.035), vec3(0.94, 0.075, 0.09), smoothstep(0.05, 0.7, light));
+      float skin = smoothstep(0.55, 0.85, light);
+      vec3 c = mix(shirt, face, max(skin, smoothstep(0.23, 0.15, q.y)));
+      float shade = textureLod(uFrame, at + vec2(0.05, -0.01) * uRect.zw, 4.0).a;
+      under *= 1.0 - 0.35 * shade;
+      return mix(under, c, p.a);
+    }
+
+    vec3 cover(vec2 uv) {
+      vec3 c = mix(vec3(0.90, 0.055, 0.085), vec3(0.76, 0.03, 0.06), length(uv - vec2(0.6, 0.5)));
+      c = robot(c, uv, vec2(0.875, 0.385), 0.40);
+      c = robot(c, uv, vec2(0.735, 0.475), 0.47);
+      c = robot(c, uv, vec2(0.560, 0.600), 0.56);
+      c = robot(c, uv, vec2(0.350, 0.760), 0.68);
+      return c + grain(uv) * 0.03;
+    }
+  `,
+  print(ctx, size) {
+    const s = (v: number) => v * size;
+    ctx.save();
+    ctx.translate(0, s(0.3));
+    ctx.rotate(-0.6);
+    // Slanted bands across the corner, like a constructivist poster.
+    ctx.fillStyle = '#0c0a0b';
+    ctx.fillRect(s(-0.3), s(-0.4), s(1.1), s(0.4));
+    ctx.fillStyle = '#f6f3ee';
+    fitText(ctx, 'KRAFTWERK', '900 condensed $', { x: s(-0.02), y: s(-0.1), w: s(0.47), h: s(0.082) });
+    for (const y of [-0.1, -0.066, -0.032]) ctx.fillRect(s(0.47), s(y), s(0.4), s(0.014));
+    ctx.fillStyle = '#0c0a0b';
+    fitText(ctx, 'THE', '900 condensed $', { x: s(-0.09), y: s(0.082), w: s(0.062), h: s(0.04) });
+    fitText(ctx, 'M', '900 condensed $', { x: s(-0.02), y: s(0.018), w: s(0.11), h: s(0.115) });
+    fitText(ctx, 'AN·MACHINE', '900 condensed $', { x: s(0.095), y: s(0.018), w: s(0.47), h: s(0.062) });
+    ctx.fillRect(s(0.095), s(0.092), s(0.47), s(0.01));
+    ctx.restore();
+    ctx.save();
+    ctx.translate(s(0.03), s(0.6));
+    ctx.rotate(0.97);
+    ['ЧЕЛОВЕК·МАШИНА', 'DIE MENSCH·MASCHINE', 'L’HOMME·MACHINE'].forEach((line, i) => {
+      fitText(ctx, line, '800 condensed $', { x: s(0.03 * i), y: s(-0.04 + i * 0.036), w: s([0.32, 0.34, 0.28][i]), h: s(0.024) });
+    });
+    ctx.restore();
+  },
+};

@@ -19,6 +19,22 @@ import { stankonia } from './stankonia';
 import { theChronic } from './the-chronic';
 import { unknownPleasures } from './unknown-pleasures';
 import { wholeLottaRed } from './whole-lotta-red';
+import { bad } from './bad';
+import { blueTrain } from './blue-train';
+import { brat } from './brat';
+import { heroes } from './heroes';
+import { londonCalling } from './london-calling';
+import { parallelLines } from './parallel-lines';
+import { prettySad } from './pretty-sad';
+import { starboy } from './starboy';
+import { queenII } from './queen-ii';
+import { demonDays } from './demon-days';
+import { remainInLight } from './remain-in-light';
+import { wishYouWereHere } from './wish-you-were-here';
+import { manMachine } from './man-machine';
+import { darkSide } from './dark-side';
+import { am } from './am';
+import { currents } from './currents';
 
 /** In shelf order. Adding an album means writing one file and listing it here. */
 export const ALBUMS: readonly Album[] = [
@@ -42,4 +58,20 @@ export const ALBUMS: readonly Album[] = [
   aladdinSane,
   unknownPleasures,
   hardDaysNight,
+  bad,
+  blueTrain,
+  brat,
+  heroes,
+  londonCalling,
+  parallelLines,
+  prettySad,
+  starboy,
+  queenII,
+  demonDays,
+  remainInLight,
+  wishYouWereHere,
+  manMachine,
+  darkSide,
+  am,
+  currents,
 ];

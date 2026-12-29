@@ -151,6 +151,14 @@ vec2 through(vec2 uv, vec2 centre, vec2 size, float zoom) {
 }
 
 /**
+ * For sleeves that show the same person several times: where to look for a copy
+ * around centre. Zoom 1 is life size, 2 is half of that.
+ */
+vec2 copyOf(vec2 uv, vec2 centre, vec2 size, float zoom) {
+  return through(0.5 + uv - centre, vec2(0.5), size, zoom);
+}
+
+/**
  * The camera as flat brush strokes, by Kuwahara filter: of four neighbouring
  * patches, keep the average of the calmest one, so that edges stay crisp.
  */
