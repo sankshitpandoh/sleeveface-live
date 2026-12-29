@@ -1,18 +1,24 @@
 import type { Album } from './albums/album';
-import { visibleFraction, type Rect, type Size } from './geometry';
+import { cameraToStage, visibleFraction, type Rect, type Size } from './geometry';
+import faceMesh from './face-mesh.json';
 import { Program } from './gl/program';
 import {
   COPY_FRAGMENT,
   COVER_MAIN,
   COVER_PRELUDE,
+  FACE_FRAGMENT,
+  FACE_VERTEX,
   FRAME_FRAGMENT,
   QUAD_VERTEX,
   SHADOW_FRAGMENT,
 } from './gl/shaders';
-import type { Mask } from './vision';
+import type { Vision } from './vision';
+
+type Tracking = Pick<Vision, 'mask' | 'face'>;
 
 const MAX_FRAME_HEIGHT = 1080;
 const PRINT_SIZE = 1024;
+const FACE_MAP_SIZE = 1024;
 const SHADOW_GROW = 0.09;
 const FULL: Rect = { x: 0, y: 0, w: 1, h: 1 };
 
@@ -20,6 +26,7 @@ const FULL: Rect = { x: 0, y: 0, w: 1, h: 1 };
 interface Sleeve {
   program: Program;
   print: WebGLTexture;
+  face: WebGLTexture | null;
 }
 
 export interface PlacedCover {
@@ -32,6 +39,12 @@ export class Renderer {
   private readonly framePass: Program;
   private readonly copyPass: Program;
   private readonly shadowPass: Program;
+  private readonly facePass: Program;
+  private readonly faceMesh: WebGLVertexArrayObject;
+  private readonly facePoints: WebGLBuffer;
+  private hasFace = false;
+  /** An empty vertex array for quads, which need no attributes. */
+  private readonly noMesh: WebGLVertexArrayObject;
   private readonly sleeves = new Map<string, Sleeve>();
   private readonly video: WebGLTexture;
   private readonly mask: WebGLTexture;
@@ -44,13 +57,24 @@ export class Renderer {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
     if (!gl) throw new Error('WebGL2 is not available');
     this.gl = gl;
-    gl.bindVertexArray(gl.createVertexArray());
+    this.noMesh = gl.createVertexArray();
 
     this.framePass = new Program(gl, QUAD_VERTEX, FRAME_FRAGMENT);
     this.copyPass = new Program(gl, QUAD_VERTEX, COPY_FRAGMENT);
     this.shadowPass = new Program(gl, QUAD_VERTEX, SHADOW_FRAGMENT);
+    this.facePass = new Program(gl, FACE_VERTEX, FACE_FRAGMENT);
     // Everything that blends is premultiplied.
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    this.faceMesh = gl.createVertexArray();
+    gl.bindVertexArray(this.faceMesh);
+    this.facePoints = this.attribute(0, new Float32Array(faceMesh.uvs.length), gl.DYNAMIC_DRAW);
+    this.attribute(1, new Float32Array(faceMesh.uvs), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(faceMesh.triangles), gl.STATIC_DRAW);
+    gl.bindVertexArray(this.noMesh);
+    // The mesh winds counter-clockwise seen from the front; the mirror flips that.
+    gl.frontFace(gl.CW);
 
     this.video = this.createTexture(gl.LINEAR);
     this.mask = this.createTexture(gl.LINEAR);
@@ -69,11 +93,14 @@ export class Renderer {
     this.canvas.height = Math.max(1, Math.round(h));
   }
 
-  /** Uploads a new camera frame and the mask that was computed from it. */
-  update(source: HTMLCanvasElement, mask: Mask | null) {
-    if (mask) this.uploadMask(mask);
+  /** Uploads a new camera frame and what was found in it. */
+  update(source: HTMLCanvasElement, tracking: Tracking | null) {
+    if (tracking?.mask) this.uploadMask(tracking.mask);
     const { gl, stage } = this;
     const visible = visibleFraction(stage, { w: source.width, h: source.height });
+
+    this.hasFace = !!tracking?.face;
+    if (tracking?.face) this.uploadFace(tracking.face, visible);
 
     // No point in storing more pixels than the camera delivered.
     const h = Math.round(Math.min(stage.h, source.height * visible.h, MAX_FRAME_HEIGHT));
@@ -134,7 +161,8 @@ export class Renderer {
   }
 
   private drawCover(album: Album, view: Rect, dest: Rect, time: number) {
-    const { program, print } = this.sleeve(album);
+    const { gl } = this;
+    const { program, print, face } = this.sleeve(album);
     program
       .use()
       .float('uRect', view.x, view.y, view.w, view.h)
@@ -142,6 +170,22 @@ export class Renderer {
       .texture('uFrame', 0, this.frame)
       .texture('uPrint', 1, print);
     this.quad(program, dest);
+    if (!face || !this.hasFace) return;
+
+    this.facePass
+      .use()
+      .float('uRect', view.x, view.y, view.w, view.h)
+      .float('uDest', dest.x, dest.y, dest.w, dest.h)
+      .texture('uFrame', 0, this.frame)
+      .texture('uFace', 1, face);
+    gl.enable(gl.BLEND);
+    // Hides the far side of the face when the head turns.
+    gl.enable(gl.CULL_FACE);
+    gl.bindVertexArray(this.faceMesh);
+    gl.drawElements(gl.TRIANGLES, faceMesh.triangles.length, gl.UNSIGNED_SHORT, 0);
+    gl.bindVertexArray(this.noMesh);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.BLEND);
   }
 
   private quad(program: Program, dest: Rect, flip = 1) {
@@ -155,6 +199,7 @@ export class Renderer {
       sleeve = {
         program: new Program(this.gl, QUAD_VERTEX, COVER_PRELUDE + album.shader + COVER_MAIN),
         print: this.paint(PRINT_SIZE, album.print),
+        face: album.face ? this.paint(FACE_MAP_SIZE, album.face) : null,
       };
       this.sleeves.set(album.id, sleeve);
     }
@@ -175,12 +220,34 @@ export class Renderer {
     return texture;
   }
 
-  private uploadMask({ data, w, h }: Mask) {
+  private uploadMask({ data, w, h }: NonNullable<Tracking['mask']>) {
     const { gl } = this;
     gl.bindTexture(gl.TEXTURE_2D, this.mask);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  }
+
+  private uploadFace(points: Float32Array, visible: Size) {
+    const { gl } = this;
+    const stage = new Float32Array(points.length);
+    for (let i = 0; i < points.length; i += 2) {
+      const p = cameraToStage({ x: points[i], y: points[i + 1] }, visible);
+      stage[i] = p.x;
+      stage[i + 1] = p.y;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.facePoints);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, stage);
+  }
+
+  private attribute(location: number, data: Float32Array, usage: number) {
+    const { gl } = this;
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, usage);
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+    return buffer;
   }
 
   private createTexture(minFilter: number) {

@@ -137,3 +137,36 @@ void main() {
   float a = 1.0 - smoothstep(-uGrow * 0.6, uGrow * 0.8, d);
   outColor = vec4(0.0, 0.0, 0.0, a * 0.42);
 }`;
+
+/** Wraps a face map around the tracked face, clipped to the cover. */
+export const FACE_VERTEX = `#version 300 es
+layout(location = 0) in vec2 aStage;
+layout(location = 1) in vec2 aUv;
+uniform vec4 uRect;
+uniform vec4 uDest;
+out vec2 vUv;
+out vec2 vStage;
+out vec2 vCover;
+void main() {
+  vUv = aUv;
+  vStage = aStage;
+  vCover = (aStage - uRect.xy) / uRect.zw;
+  vec2 p = uDest.xy + vCover * uDest.zw;
+  gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
+}`;
+
+export const FACE_FRAGMENT = `#version 300 es
+precision highp float;
+uniform sampler2D uFrame;
+uniform sampler2D uFace;
+in vec2 vUv;
+in vec2 vStage;
+in vec2 vCover;
+out vec4 outColor;
+void main() {
+  if (any(lessThan(vCover, vec2(0))) || any(greaterThan(vCover, vec2(1)))) discard;
+  vec4 paint = texture(uFace, vUv);
+  // Pick up some of the light that falls on the skin underneath.
+  float light = dot(textureLod(uFrame, vStage, 3.0).rgb, vec3(0.299, 0.587, 0.114));
+  outColor = vec4(paint.rgb * mix(0.72, 1.12, smoothstep(0.05, 0.6, light)), paint.a);
+}`;

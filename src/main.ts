@@ -122,7 +122,7 @@ async function loadVision() {
     return await Vision.load();
   } catch (error) {
     console.error('Could not load the vision models.', error);
-    say('Cutouts are unavailable: the person detector did not load. Reload to try again.', 8000);
+    say('Cutouts and stickers are unavailable: person tracking did not load. Reload to try again.', 8000);
     return null;
   }
 }
@@ -132,7 +132,7 @@ function frame(now: number) {
   const fresh = live && camera.grab();
   if (fresh) {
     vision?.process(camera.frame, now);
-    renderer.update(camera.frame, vision?.mask ?? null);
+    renderer.update(camera.frame, vision);
   }
   if (fresh || dirty || nextThumbnail < shelf.items.length) draw(now);
 }
@@ -140,7 +140,7 @@ function frame(now: number) {
 function resize() {
   const density = Math.min(devicePixelRatio, 2);
   renderer.resize(stage.clientWidth * density, stage.clientHeight * density);
-  if (live) renderer.update(camera.frame, vision?.mask ?? null);
+  if (live) renderer.update(camera.frame, vision);
   editor.sync();
   draw(performance.now());
 }

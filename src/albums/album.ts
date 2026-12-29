@@ -10,4 +10,10 @@ export interface Album {
   shader: string;
   /** Draws the printed parts of the sleeve; leave the live parts transparent. */
   print?(ctx: CanvasRenderingContext2D, size: number): void;
+  /**
+   * Draws make-up or stickers onto an unrolled face, which is then wrapped
+   * around the real one. Drawn as seen on screen: eyes at (0.36, 0.39) and
+   * (0.64, 0.39), nose tip (0.5, 0.53), mouth (0.5, 0.69), chin (0.5, 0.88).
+   */
+  face?(ctx: CanvasRenderingContext2D, size: number): void;
 }
