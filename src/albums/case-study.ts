@@ -6,6 +6,7 @@ export const caseStudy: Album = {
   title: 'CASE STUDY 01',
   artist: 'Daniel Caesar',
   year: 2019,
+  genre: 'pop',
   shader: /* glsl */ `
     vec3 cover(vec2 uv) {
       // Evening sky, lighter towards the bottom.

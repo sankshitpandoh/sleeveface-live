@@ -6,6 +6,7 @@ export const darkFantasy: Album = {
   title: 'My Beautiful Dark Twisted Fantasy',
   artist: 'Kanye West',
   year: 2010,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     const float LO = 0.31, HI = 0.69, CELLS = 10.0;
 

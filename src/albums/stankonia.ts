@@ -5,6 +5,7 @@ export const stankonia: Album = {
   title: 'Stankonia',
   artist: 'Outkast',
   year: 2000,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     // Signed distance to a five-pointed star.
     float star(vec2 p, float r) {

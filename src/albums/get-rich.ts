@@ -6,6 +6,7 @@ export const getRich: Album = {
   title: 'Get Rich or Die Tryin’',
   artist: '50 Cent',
   year: 2003,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     const vec2 HIT = vec2(0.54, 0.60);
     const float SPOKES = 15.0;

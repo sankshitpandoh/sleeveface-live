@@ -5,6 +5,7 @@ export const igor: Album = {
   title: 'IGOR',
   artist: 'Tyler, The Creator',
   year: 2019,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     vec3 cover(vec2 uv) {
       // Pink stock with faint horizontal press lines.

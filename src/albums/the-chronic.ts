@@ -8,6 +8,7 @@ export const theChronic: Album = {
   title: 'The Chronic',
   artist: 'Dr. Dre',
   year: 1992,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     const vec2 CENTRE = vec2(0.5, 0.5), OVAL = vec2(0.205, 0.255);
 

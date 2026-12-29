@@ -6,6 +6,7 @@ export const damn: Album = {
   title: 'DAMN.',
   artist: 'Kendrick Lamar',
   year: 2017,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     vec3 brick(vec2 uv) {
       vec2 b = uv * vec2(5.2, 13.0) + (vec2(noise(uv * 40.0), noise(uv * 40.0 + 9.0)) - 0.5) * vec2(0.03, 0.09);

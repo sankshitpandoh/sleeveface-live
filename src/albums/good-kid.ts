@@ -8,6 +8,7 @@ export const goodKid: Album = {
   title: 'good kid, m.A.A.d city',
   artist: 'Kendrick Lamar',
   year: 2012,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     const vec4 PHOTO = vec4(0.042, 0.040, 0.916, 0.790);
 

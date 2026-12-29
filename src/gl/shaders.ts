@@ -65,6 +65,8 @@ precision highp sampler2DArray;
 uniform sampler2D uFrame;
 /** The printed parts of the sleeve, premultiplied. */
 uniform sampler2D uPrint;
+/** Scenery painted behind the people, premultiplied. See scenery(). */
+uniform sampler2D uBackdrop;
 /** Small copies of uFrame from the last few seconds; uNewest is the latest layer. */
 uniform sampler2DArray uHistory;
 uniform float uNewest;
@@ -91,6 +93,12 @@ float fbm(vec2 p) {
   return noise(p) * 0.5 + noise(p * 2.03 + 7.1) * 0.27 + noise(p * 4.1 + 3.7) * 0.15 + noise(p * 8.3) * 0.08;
 }
 
+/** Lays the painted scenery over a colour. */
+vec3 scenery(vec3 c, vec2 uv) {
+  vec4 paint = texture(uBackdrop, uv);
+  return c * (1.0 - paint.a) + paint.rgb;
+}
+
 /** Moving film grain, -0.5..0.5, at a fixed scale relative to the cover. */
 float grain(vec2 uv) {
   return hash(floor(uv * 520.0) + floor(uTime * 18.0) * 17.0) - 0.5;
@@ -105,6 +113,14 @@ vec3 grade(vec3 c, float saturation, float gain) {
 /** Average brightness of the picture, for looks that must survive dim rooms. */
 float exposure() {
   return clamp(luma(textureLod(uFrame, vec2(0.5), 20.0).rgb), 0.08, 0.6);
+}
+
+/** Brightness relative to the rest of the picture: about 1 is average. */
+float lit(vec3 c) { return luma(c) / exposure(); }
+
+/** Colour as a well exposed photo would show it, whatever the room is like. */
+vec3 photo(vec3 c, float saturation) {
+  return grade(c, saturation, clamp(0.45 / exposure(), 0.95, 1.9));
 }
 
 /** The camera at this point of the stage, age steps ago. */
@@ -133,13 +149,42 @@ vec2 through(vec2 uv, vec2 centre, vec2 size, float zoom) {
   vec2 middle = clamp(behind(centre), halfView, 1.0 - halfView);
   return middle + (uv - centre) / size * 2.0 * halfView;
 }
+
+/**
+ * The camera as flat brush strokes, by Kuwahara filter: of four neighbouring
+ * patches, keep the average of the calmest one, so that edges stay crisp.
+ */
+vec3 oil(vec2 at) {
+  vec2 px = 0.0042 * uRect.zw;
+  vec3 best = vec3(0.0);
+  float calm = 1e9;
+  for (int k = 0; k < 4; k++) {
+    vec2 dir = vec2((k & 1) * 2 - 1, (k >> 1) * 2 - 1);
+    vec3 sum = vec3(0.0), squares = vec3(0.0);
+    for (int y = 0; y < 3; y++) {
+      for (int x = 0; x < 3; x++) {
+        vec3 c = textureLod(uFrame, at + vec2(x, y) * dir * px, 1.0).rgb;
+        sum += c;
+        squares += c * c;
+      }
+    }
+    sum /= 9.0;
+    float spread = dot(squares / 9.0 - sum * sum, vec3(1.0));
+    if (spread < calm) {
+      calm = spread;
+      best = sum;
+    }
+  }
+  return best;
+}
 `;
 
+/** The printed parts go on top of whatever the album draws. */
 export const COVER_MAIN = `
 void main() {
   vec3 c = cover(vUv);
-  vec4 printed = texture(uPrint, vUv);
-  outColor = vec4(c * (1.0 - printed.a) + printed.rgb, 1.0);
+  vec4 ink = texture(uPrint, vUv);
+  outColor = vec4(c * (1.0 - ink.a) + ink.rgb, 1.0);
 }`;
 
 /** A soft drop shadow. The quad is the cover grown by uGrow on every side. */

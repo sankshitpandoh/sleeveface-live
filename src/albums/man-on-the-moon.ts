@@ -5,6 +5,7 @@ export const manOnTheMoon: Album = {
   title: 'Man on the Moon: The End of Day',
   artist: 'Kid Cudi',
   year: 2009,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     // Ink wash from indigo through magenta and orange to cream.
     vec3 wash(float t) {

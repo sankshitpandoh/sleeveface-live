@@ -17,6 +17,7 @@ export const aladdinSane: Album = {
   title: 'Aladdin Sane',
   artist: 'David Bowie',
   year: 1973,
+  genre: 'rock',
   shader: /* glsl */ `
     vec3 cover(vec2 uv) {
       vec3 white = vec3(0.985) - 0.03 * length(uv - 0.5);

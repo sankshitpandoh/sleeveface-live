@@ -5,6 +5,7 @@ export interface Album {
   title: string;
   artist: string;
   year: number;
+  genre: 'hip-hop' | 'pop' | 'rock' | 'jazz';
   /**
    * GLSL defining `vec3 cover(vec2 uv)`, where uv runs 0..1 across the cover
    * from the top left. See COVER_PRELUDE in gl/shaders.ts for what it can use.
@@ -12,6 +13,8 @@ export interface Album {
   shader: string;
   /** Draws the printed parts of the sleeve; leave the live parts transparent. */
   print?(ctx: CanvasRenderingContext2D, size: number): void;
+  /** Draws scenery for the shader to put behind people, with `scenery()`. */
+  backdrop?(ctx: CanvasRenderingContext2D, size: number): void;
   /**
    * Draws make-up or stickers onto an unrolled face, which is then wrapped
    * around the real one. Drawn as seen on screen: eyes at (0.36, 0.39) and

@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource/besley": "^6.0.0",
     "@fontsource/permanent-marker": "^6.0.0",
     "@fontsource/pirata-one": "^6.0.0",
     "@fontsource/playball": "^6.0.1",

@@ -6,6 +6,7 @@ export const hardDaysNight: Album = {
   title: 'A Hard Day’s Night',
   artist: 'The Beatles',
   year: 1964,
+  genre: 'rock',
   shader: /* glsl */ `
     const vec4 GRID = vec4(0.012, 0.175, 0.976, 0.785);
     const vec2 CELLS = vec2(5.0, 4.0);

@@ -6,33 +6,8 @@ export const nothingWasTheSame: Album = {
   title: 'Nothing Was the Same',
   artist: 'Drake',
   year: 2013,
+  genre: 'hip-hop',
   shader: /* glsl */ `
-    // Kuwahara filter: of four neighbouring patches, keep the average of the
-    // calmest one. Detail melts into flat brush strokes but edges stay crisp.
-    vec3 oil(vec2 at) {
-      vec2 px = 0.0042 * uRect.zw;
-      vec3 best = vec3(0.0);
-      float calm = 1e9;
-      for (int k = 0; k < 4; k++) {
-        vec2 dir = vec2((k & 1) * 2 - 1, (k >> 1) * 2 - 1);
-        vec3 sum = vec3(0.0), squares = vec3(0.0);
-        for (int y = 0; y < 3; y++) {
-          for (int x = 0; x < 3; x++) {
-            vec3 c = textureLod(uFrame, at + vec2(x, y) * dir * px, 1.0).rgb;
-            sum += c;
-            squares += c * c;
-          }
-        }
-        sum /= 9.0;
-        float spread = dot(squares / 9.0 - sum * sum, vec3(1.0));
-        if (spread < calm) {
-          calm = spread;
-          best = sum;
-        }
-      }
-      return best;
-    }
-
     vec3 cover(vec2 uv) {
       vec3 sky = mix(vec3(0.075, 0.375, 0.745), vec3(0.400, 0.700, 0.915), smoothstep(0.0, 1.0, uv.y));
       vec2 q = uv * vec2(3.2, 4.6) + vec2(uTime * 0.012, 0.0);

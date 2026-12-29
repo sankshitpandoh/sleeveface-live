@@ -5,6 +5,7 @@ export const unknownPleasures: Album = {
   title: 'Unknown Pleasures',
   artist: 'Joy Division',
   year: 1979,
+  genre: 'rock',
   shader: /* glsl */ `
     const vec4 PLOT = vec4(0.24, 0.24, 0.52, 0.56);
     const float LINES = 56.0;

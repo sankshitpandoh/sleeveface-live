@@ -6,6 +6,7 @@ export const lowEndTheory: Album = {
   title: 'The Low End Theory',
   artist: 'A Tribe Called Quest',
   year: 1991,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     vec3 cover(vec2 uv) {
       vec2 at = behind(uv);

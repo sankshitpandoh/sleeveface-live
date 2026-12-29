@@ -1,6 +1,12 @@
+/**
+ * A shader program. Compiling happens in the background where the browser allows
+ * it, so many programs can be prepared up front without freezing the page.
+ */
 export class Program {
   readonly handle: WebGLProgram;
+  private readonly shaders: WebGLShader[] = [];
   private readonly locations = new Map<string, WebGLUniformLocation | null>();
+  private checked = false;
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -16,20 +22,33 @@ export class Program {
       gl.shaderSource(shader, source.trim());
       gl.compileShader(shader);
       gl.attachShader(this.handle, shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
-        throw new Error(`Shader failed to compile: ${gl.getShaderInfoLog(shader)}`);
-      }
-      gl.deleteShader(shader);
+      this.shaders.push(shader);
     }
     gl.linkProgram(this.handle);
-    if (!gl.getProgramParameter(this.handle, gl.LINK_STATUS) && !gl.isContextLost()) {
-      throw new Error(`Program failed to link: ${gl.getProgramInfoLog(this.handle)}`);
-    }
+  }
+
+  /** Whether the program can be used without waiting for the compiler. */
+  get ready(): boolean {
+    if (this.checked) return true;
+    const parallel = this.gl.getExtension('KHR_parallel_shader_compile');
+    return !parallel || !!this.gl.getProgramParameter(this.handle, parallel.COMPLETION_STATUS_KHR);
   }
 
   use() {
+    if (!this.checked) this.check();
     this.gl.useProgram(this.handle);
     return this;
+  }
+
+  /** Asking for the result waits for the compiler, so it is left until first use. */
+  private check() {
+    const { gl } = this;
+    this.checked = true;
+    if (!gl.getProgramParameter(this.handle, gl.LINK_STATUS) && !gl.isContextLost()) {
+      const logs = this.shaders.map((shader) => gl.getShaderInfoLog(shader)).filter(Boolean);
+      throw new Error(`Shader failed: ${logs.join('\n') || gl.getProgramInfoLog(this.handle)}`);
+    }
+    for (const shader of this.shaders) gl.deleteShader(shader);
   }
 
   private at(name: string) {

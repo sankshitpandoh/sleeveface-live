@@ -2,6 +2,16 @@ import type { Album } from './albums/album';
 
 const THUMB = 144;
 
+/** An album can be under more than one of these. */
+const FILTERS: ReadonlyArray<readonly [label: string, test: (album: Album) => boolean]> = [
+  ['All', () => true],
+  ['New', ({ year }) => year >= 2024],
+  ['Hip hop', ({ genre }) => genre === 'hip-hop'],
+  ['Pop and R&B', ({ genre }) => genre === 'pop'],
+  ['Rock', ({ genre }) => genre === 'rock'],
+  ['Classics', ({ year }) => year < 1985],
+];
+
 /** The list of albums. Each thumbnail is the live cover, not a picture of it. */
 export class Shelf {
   readonly items: ReadonlyArray<{
@@ -73,8 +83,29 @@ export class Shelf {
     this.clear.className = 'clear';
     this.clear.textContent = 'Clear all';
     this.clear.addEventListener('click', onClear);
-    root.append(list, this.clear);
+    root.append(this.filters(list), list, this.clear);
     this.sync(0, false);
+  }
+
+  private filters(list: HTMLElement) {
+    const group = document.createElement('div');
+    group.className = 'filters';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Show albums');
+    const buttons = FILTERS.map(([label, test], index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.setAttribute('aria-pressed', String(index === 0));
+      button.addEventListener('click', () => {
+        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+        for (const item of this.items) item.button.parentElement!.hidden = !test(item.album);
+        list.scrollLeft = 0;
+      });
+      return button;
+    });
+    group.append(...buttons);
+    return group;
   }
 
   sync(coverCount: number, live: boolean) {

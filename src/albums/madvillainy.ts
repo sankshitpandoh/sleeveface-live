@@ -19,6 +19,7 @@ export const madvillainy: Album = {
   title: 'Madvillainy',
   artist: 'Madvillain',
   year: 2004,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     vec3 cover(vec2 uv) {
       vec3 wall = vec3(0.89 - 0.16 * length(uv - vec2(0.35, 0.3)));

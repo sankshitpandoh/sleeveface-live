@@ -6,6 +6,7 @@ export const blonde: Album = {
   title: 'Blonde',
   artist: 'Frank Ocean',
   year: 2016,
+  genre: 'pop',
   shader: /* glsl */ `
     const vec4 SLOT = vec4(0.265, 0.155, 0.47, 0.71);
 

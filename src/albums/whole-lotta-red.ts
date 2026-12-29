@@ -6,6 +6,7 @@ export const wholeLottaRed: Album = {
   title: 'Whole Lotta Red',
   artist: 'Playboi Carti',
   year: 2020,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     const vec4 PANEL = vec4(0.115, 0.065, 0.77, 0.865);
 

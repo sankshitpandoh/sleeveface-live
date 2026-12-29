@@ -12,6 +12,7 @@ export const FACES = {
   marker: '"Permanent Marker", cursive',
   pixel: '"Silkscreen", monospace',
   engraved: '"Rye", serif',
+  slab: '"Besley", serif',
   roman: '"Times New Roman", Times, serif',
 };
 

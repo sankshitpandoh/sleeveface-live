@@ -6,6 +6,7 @@ export const illmatic: Album = {
   title: 'Illmatic',
   artist: 'Nas',
   year: 1994,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     // One apartment block: brick with a grid of windows, a few of them lit.
     vec3 block(vec2 q, vec2 count, float seed) {

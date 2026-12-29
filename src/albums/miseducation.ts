@@ -6,6 +6,7 @@ export const miseducation: Album = {
   title: 'The Miseducation of Lauryn Hill',
   artist: 'Lauryn Hill',
   year: 1998,
+  genre: 'hip-hop',
   shader: /* glsl */ `
     // How deep the knife went: the dark parts of the picture, plus the outline.
     float carved(vec2 stage, float mean) {

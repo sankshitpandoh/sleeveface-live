@@ -29,8 +29,8 @@ const FULL: Rect = { x: 0, y: 0, w: 1, h: 1 };
 /** An album's GPU resources. */
 interface Sleeve {
   program: Program;
-  print: WebGLTexture;
-  face: WebGLTexture | null;
+  /** Painted on first use. */
+  textures?: { print: WebGLTexture; backdrop: WebGLTexture; face: WebGLTexture | null };
 }
 
 export interface PlacedCover {
@@ -197,9 +197,21 @@ export class Renderer {
     target.drawImage(this.canvas, 0, this.stage.h - height, width, height, 0, 0, width, height);
   }
 
+  /** Starts compiling an album's shader; true once drawing it will not stall. */
+  prepare(album: Album): boolean {
+    return this.sleeve(album).program.ready;
+  }
+
   private drawCover(album: Album, view: Rect, dest: Rect, time: number) {
     const { gl } = this;
-    const { program, print, face } = this.sleeve(album);
+    const sleeve = this.sleeve(album);
+    const { program } = sleeve;
+    sleeve.textures ??= {
+      print: this.paint(PRINT_SIZE, album.print),
+      backdrop: this.paint(PRINT_SIZE, album.backdrop),
+      face: album.face ? this.paint(FACE_MAP_SIZE, album.face) : null,
+    };
+    const { print, backdrop, face } = sleeve.textures;
     program
       .use()
       .float('uRect', view.x, view.y, view.w, view.h)
@@ -207,7 +219,8 @@ export class Renderer {
       .texture('uFrame', 0, this.frame)
       .texture('uPrint', 1, print)
       .texture('uHistory', 2, this.history, gl.TEXTURE_2D_ARRAY)
-      .float('uNewest', this.newest);
+      .float('uNewest', this.newest)
+      .texture('uBackdrop', 3, backdrop);
     this.quad(program, dest);
     if (!face || !this.hasFace) return;
 
@@ -239,8 +252,6 @@ export class Renderer {
     if (!sleeve) {
       sleeve = {
         program: new Program(this.gl, QUAD_VERTEX, COVER_PRELUDE + album.shader + COVER_MAIN),
-        print: this.paint(PRINT_SIZE, album.print),
-        face: album.face ? this.paint(FACE_MAP_SIZE, album.face) : null,
       };
       this.sleeves.set(album.id, sleeve);
     }

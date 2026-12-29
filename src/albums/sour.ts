@@ -54,6 +54,7 @@ export const sour: Album = {
   title: 'SOUR',
   artist: 'Olivia Rodrigo',
   year: 2021,
+  genre: 'pop',
   shader: /* glsl */ `
     vec3 cover(vec2 uv) {
       // Seamless paper backdrop, a touch brighter in the middle.

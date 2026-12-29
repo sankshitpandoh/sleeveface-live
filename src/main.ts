@@ -1,5 +1,6 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource-variable/archivo/wdth-italic.css';
+import '@fontsource/besley/latin-400.css';
 import '@fontsource/permanent-marker/latin-400.css';
 import '@fontsource/pirata-one/latin-400.css';
 import '@fontsource/playball/latin-400.css';
@@ -40,6 +41,8 @@ let vision: Vision | null = null;
 let live = false;
 let dirty = true;
 let nextThumbnail = 0;
+/** Albums whose thumbnail has been drawn at least once. */
+const drawn = new Set<string>();
 let explained = false;
 
 const scene = new Scene(() => {
@@ -123,23 +126,22 @@ function thumbnailView(): Rect {
 
 /**
  * One thumbnail per frame is plenty, and keeps the cost flat as the list grows.
- * The first round covers every album, which also prepares its shader up front;
- * after that only the ones scrolled into view are kept live.
+ * Only albums in view are drawn, new ones first, and never before their shader
+ * is ready.
  */
-const upNext = () => {
-  const { items } = shelf;
-  const pool = nextThumbnail < items.length ? items : shelf.visible;
-  return pool[nextThumbnail % pool.length];
-};
+function upNext() {
+  const ready = shelf.visible.filter(({ album }) => renderer.prepare(album));
+  return ready.find(({ album }) => !drawn.has(album.id)) ?? ready[nextThumbnail++ % ready.length];
+}
 
-const needsFace = () =>
-  !!upNext().album.face || scene.covers.some((cover) => albums.get(cover.album)!.face);
+const thumbnailsMissing = () => shelf.visible.some(({ album }) => !drawn.has(album.id));
 
-function draw(now: number) {
+function draw(now: number, item = upNext()) {
   const time = now / 1000;
-  const { album, thumbnail } = upNext();
-  nextThumbnail++;
-  renderer.renderThumbnail(album, thumbnailView(), thumbnail, time);
+  if (item) {
+    renderer.renderThumbnail(item.album, thumbnailView(), item.thumbnail, time);
+    drawn.add(item.album.id);
+  }
   renderer.render(
     scene.covers.map((cover) => ({
       album: albums.get(cover.album)!,
@@ -162,13 +164,16 @@ async function loadVision() {
 
 function frame(now: number) {
   requestAnimationFrame(frame);
+  const item = upNext();
   const fresh = live && camera.grab();
   if (fresh) {
-    vision?.process(camera.frame, now, needsFace());
+    const faces =
+      !!item?.album.face || scene.covers.some((cover) => albums.get(cover.album)!.face);
+    vision?.process(camera.frame, now, faces);
     renderer.update(camera.frame, vision);
     renderer.remember(now / 1000);
   }
-  if (fresh || dirty || nextThumbnail < shelf.items.length) draw(now);
+  if (fresh || dirty || thumbnailsMissing()) draw(now, item);
 }
 
 function resize() {
@@ -183,6 +188,7 @@ startButton.addEventListener('click', start);
 
 // Sleeves are typeset once, so their fonts have to be ready before the first draw.
 await Promise.allSettled(SLEEVE_FONTS.map((font) => document.fonts.load(font)));
+for (const album of ALBUMS) renderer.prepare(album);
 new ResizeObserver(resize).observe(stage);
 requestAnimationFrame(frame);
 
