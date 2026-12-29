@@ -27,7 +27,7 @@ const CAMERA_HELP: Record<CameraProblem, string> = {
   unsupported: 'This page can only use the camera over https or on localhost.',
 };
 
-const renderer = new Renderer($<HTMLCanvasElement>('view'));
+const renderer = createRenderer();
 const camera = new Camera(() => showIntro('The camera was disconnected.'));
 const albums = new Map(ALBUMS.map((album) => [album.id, album]));
 let vision: Vision | null = null;
@@ -53,7 +53,7 @@ const shelf = new Shelf(
     editor.select(scene.add(album.id, renderer.stage).id);
     if (scene.covers.length === 2 && !explained) {
       explained = true;
-      say('Lean from side to side to step from one cover into the other', 6000);
+      say('Now move: step out of one cover and into the other', 6000);
     }
   },
   () => scene.clear(),
@@ -74,6 +74,17 @@ function say(message: string, forMs?: number) {
   if (forMs) hintTimer = window.setTimeout(() => (hint.hidden = true), forMs);
 }
 
+function createRenderer() {
+  try {
+    return new Renderer($<HTMLCanvasElement>('view'));
+  } catch (error) {
+    introText.textContent =
+      'This browser cannot draw the covers because WebGL2 is off or missing. Try a current version of Chrome, Edge, Firefox or Safari.';
+    startButton.hidden = true;
+    throw error;
+  }
+}
+
 function showIntro(message: string) {
   live = false;
   introText.textContent = message;
@@ -91,6 +102,9 @@ async function start() {
     live = true;
     intro.hidden = true;
     refresh();
+    if (!vision) {
+      say('Person tracking did not load, so some covers will stay empty. Reload to try again.');
+    }
   } catch (error) {
     showIntro(CAMERA_HELP[error instanceof CameraError ? error.problem : 'busy']);
   }
@@ -128,7 +142,6 @@ async function loadVision() {
     return await Vision.load();
   } catch (error) {
     console.error('Could not load the vision models.', error);
-    say('Cutouts and stickers are unavailable: person tracking did not load. Reload to try again.', 8000);
     return null;
   }
 }
