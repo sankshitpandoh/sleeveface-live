@@ -2,6 +2,8 @@
 
 Step in and out of live album covers with your webcam.
 
+**[Try it in your browser](https://sankshitpandoh.github.io/sleeveface-live/)**
+
 Pick an album and its cover appears over your camera. It isn't a picture: each
 cover is a window onto the part of the camera behind it, redrawn in the style of
 that sleeve. Covers stay put while you move, so when you lean out of one you turn
@@ -19,6 +21,7 @@ browser with WebGL2. Away from `localhost`, browsers only allow the camera over
 https.
 
 `npm test` runs the unit tests and `npm run build` writes a static site to `dist/`.
+Every push to `main` is tested and published to GitHub Pages.
 
 ## Controls
 
