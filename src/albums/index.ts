@@ -15,7 +15,10 @@ import { manOnTheMoon } from './man-on-the-moon';
 import { miseducation } from './miseducation';
 import { nothingWasTheSame } from './nothing-was-the-same';
 import { sour } from './sour';
+import { stankonia } from './stankonia';
+import { theChronic } from './the-chronic';
 import { unknownPleasures } from './unknown-pleasures';
+import { wholeLottaRed } from './whole-lotta-red';
 
 /** In shelf order. Adding an album means writing one file and listing it here. */
 export const ALBUMS: readonly Album[] = [
@@ -33,6 +36,9 @@ export const ALBUMS: readonly Album[] = [
   manOnTheMoon,
   lowEndTheory,
   illmatic,
+  stankonia,
+  wholeLottaRed,
+  theChronic,
   aladdinSane,
   unknownPleasures,
   hardDaysNight,
