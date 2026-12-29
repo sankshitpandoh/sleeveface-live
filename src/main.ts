@@ -101,10 +101,16 @@ function thumbnailView(): Rect {
   return coverRect({ x: 0.5, y: 0.5, size: 0.95 }, renderer.stage);
 }
 
+// One thumbnail per frame is plenty, and keeps the cost flat as the list grows.
+const upNext = () => shelf.items[nextThumbnail % shelf.items.length];
+
+const needsFace = () =>
+  !!upNext().album.face || scene.covers.some((cover) => albums.get(cover.album)!.face);
+
 function draw(now: number) {
   const time = now / 1000;
-  // One thumbnail per frame is plenty, and keeps the cost flat as the list grows.
-  const { album, thumbnail } = shelf.items[nextThumbnail++ % shelf.items.length];
+  const { album, thumbnail } = upNext();
+  nextThumbnail++;
   renderer.renderThumbnail(album, thumbnailView(), thumbnail, time);
   renderer.render(
     scene.covers.map((cover) => ({
@@ -131,8 +137,9 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   const fresh = live && camera.grab();
   if (fresh) {
-    vision?.process(camera.frame, now);
+    vision?.process(camera.frame, now, needsFace());
     renderer.update(camera.frame, vision);
+    renderer.remember(now / 1000);
   }
   if (fresh || dirty || nextThumbnail < shelf.items.length) draw(now);
 }

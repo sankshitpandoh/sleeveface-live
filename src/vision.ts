@@ -8,6 +8,9 @@ const MASK_SIZE = 256;
 /** The tracked points that make up the face mesh; the iris points after them are unused. */
 const FACE_POINTS = 468;
 
+/** Tracking can miss the odd frame; stickers should not blink when it does. */
+const MAX_FACE_GAP = 4;
+
 export interface Mask {
   /** One byte per pixel, 255 = certainly a person. Camera space. */
   data: Uint8Array;
@@ -20,6 +23,7 @@ export class Vision {
   mask: Mask | null = null;
   /** Face mesh points as x, y pairs in camera space, or null if there is no face. */
   face: Float32Array | null = null;
+  private faceGap = 0;
   private readonly small: CanvasRenderingContext2D;
 
   private constructor(
@@ -53,11 +57,9 @@ export class Vision {
     return new Vision(segmenter, landmarker);
   }
 
-  process(frame: HTMLCanvasElement, now: number) {
-    const [points] = this.landmarker.detectForVideo(frame, now).faceLandmarks;
-    this.face = points
-      ? Float32Array.from({ length: FACE_POINTS * 2 }, (_, i) => points[i >> 1][i % 2 ? 'y' : 'x'])
-      : null;
+  /** Looks at a new frame. Finding the face is the slower part, so it is optional. */
+  process(frame: HTMLCanvasElement, now: number, findFace: boolean) {
+    if (findFace) this.trackFace(frame, now);
 
     // Masks come back at the size of the input, so shrink it to what the model
     // sees anyway. The mask is stretched back over the frame when it is drawn.
@@ -67,6 +69,19 @@ export class Vision {
       const mask = confidenceMasks?.[0];
       if (mask) this.blend(mask.getAsFloat32Array(), mask.width, mask.height);
     });
+  }
+
+  private trackFace(frame: HTMLCanvasElement, now: number) {
+    const [points] = this.landmarker.detectForVideo(frame, now).faceLandmarks;
+    if (points) {
+      this.faceGap = 0;
+      this.face = Float32Array.from(
+        { length: FACE_POINTS * 2 },
+        (_, i) => points[i >> 1][i % 2 ? 'y' : 'x'],
+      );
+    } else if (++this.faceGap > MAX_FACE_GAP) {
+      this.face = null;
+    }
   }
 
   /** Steadies the mask: small flickers are averaged out, real movement is not. */

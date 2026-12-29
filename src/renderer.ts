@@ -9,6 +9,7 @@ import {
   FACE_FRAGMENT,
   FACE_VERTEX,
   FRAME_FRAGMENT,
+  HISTORY,
   QUAD_VERTEX,
   SHADOW_FRAGMENT,
 } from './gl/shaders';
@@ -19,6 +20,9 @@ type Tracking = Pick<Vision, 'mask' | 'face'>;
 const MAX_FRAME_HEIGHT = 1080;
 const PRINT_SIZE = 1024;
 const FACE_MAP_SIZE = 1024;
+/** Seconds between the frames kept for covers that look back in time. */
+const HISTORY_STEP = 0.12;
+const HISTORY_SIZE: Size = { w: 480, h: 270 };
 const SHADOW_GROW = 0.09;
 const FULL: Rect = { x: 0, y: 0, w: 1, h: 1 };
 
@@ -52,6 +56,10 @@ export class Renderer {
   private readonly frame: WebGLTexture;
   private readonly frameTarget: WebGLFramebuffer;
   private frameSize: Size = { w: 0, h: 0 };
+  private readonly history: WebGLTexture;
+  private readonly historyTargets: WebGLFramebuffer[];
+  private newest = 0;
+  private newestAt = -Infinity;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
@@ -82,6 +90,23 @@ export class Renderer {
     this.frame = this.createTexture(gl.LINEAR_MIPMAP_LINEAR);
     this.frameTarget = gl.createFramebuffer();
     this.allocateFrame({ w: 16, h: 9 });
+
+    this.history = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.history);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, HISTORY_SIZE.w, HISTORY_SIZE.h, HISTORY);
+    for (const [name, value] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ]) {
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, name, value);
+    }
+    this.historyTargets = Array.from({ length: HISTORY }, (_, layer) => {
+      const target = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.history, 0, layer);
+      return target;
+    });
   }
 
   get stage(): Size {
@@ -121,6 +146,18 @@ export class Renderer {
     // Mipmaps give correct averages for mosaics and blurs.
     gl.bindTexture(gl.TEXTURE_2D, this.frame);
     gl.generateMipmap(gl.TEXTURE_2D);
+  }
+
+  /** Keeps a small copy of the current frame every so often. */
+  remember(time: number) {
+    if (time - this.newestAt < HISTORY_STEP) return;
+    const { gl } = this;
+    this.newestAt = time;
+    this.newest = (this.newest + 1) % HISTORY;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.historyTargets[this.newest]);
+    gl.viewport(0, 0, HISTORY_SIZE.w, HISTORY_SIZE.h);
+    this.copyPass.use().texture('uFrame', 0, this.frame);
+    this.quad(this.copyPass, FULL, 0);
   }
 
   /** Draws the camera and the covers on top of it, back to front. */
@@ -168,7 +205,9 @@ export class Renderer {
       .float('uRect', view.x, view.y, view.w, view.h)
       .float('uTime', time)
       .texture('uFrame', 0, this.frame)
-      .texture('uPrint', 1, print);
+      .texture('uPrint', 1, print)
+      .texture('uHistory', 2, this.history, gl.TEXTURE_2D_ARRAY)
+      .float('uNewest', this.newest);
     this.quad(program, dest);
     if (!face || !this.hasFace) return;
 

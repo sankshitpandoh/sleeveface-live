@@ -9,6 +9,8 @@ export const SLEEVE_FONTS = [
   `italic 900 expanded 40px ${FAMILY}`,
   `900 expanded 40px ${FAMILY}`,
   `900 condensed 40px ${FAMILY}`,
+  `600 expanded 40px ${FAMILY}`,
+  `500 expanded 40px ${FAMILY}`,
 ];
 
 /** Draws one line of text scaled to fill the box exactly. */

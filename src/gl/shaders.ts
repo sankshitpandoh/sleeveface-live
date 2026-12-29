@@ -51,16 +51,23 @@ uniform sampler2D uFrame;
 in vec2 vUv;
 out vec4 outColor;
 void main() {
-  outColor = vec4(texture(uFrame, vUv).rgb, 1.0);
+  outColor = texture(uFrame, vUv);
 }`;
+
+/** How many past frames covers can look back on. */
+export const HISTORY = 20;
 
 /** Prepended to every album's shader. */
 export const COVER_PRELUDE = `#version 300 es
 precision highp float;
+precision highp sampler2DArray;
 /** The camera in stage space, mipmapped. Alpha is how likely a person is there. */
 uniform sampler2D uFrame;
 /** The printed parts of the sleeve, premultiplied. */
 uniform sampler2D uPrint;
+/** Small copies of uFrame from the last few seconds; uNewest is the latest layer. */
+uniform sampler2DArray uHistory;
+uniform float uNewest;
 /** Where this cover sits on the stage: x, y, width, height. */
 uniform vec4 uRect;
 uniform float uTime;
@@ -93,6 +100,16 @@ float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
 vec3 grade(vec3 c, float saturation, float gain) {
   return clamp(mix(vec3(luma(c)), c, saturation) * gain, 0.0, 1.0);
+}
+
+/** Average brightness of the picture, for looks that must survive dim rooms. */
+float exposure() {
+  return clamp(luma(textureLod(uFrame, vec2(0.5), 20.0).rgb), 0.08, 0.6);
+}
+
+/** The camera at this point of the stage, age steps ago. */
+vec4 past(vec2 stage, float age) {
+  return texture(uHistory, vec3(stage, mod(uNewest - age + ${HISTORY}.0, ${HISTORY}.0)));
 }
 
 /** The camera at this point of the stage, with alpha cut out around people. */
