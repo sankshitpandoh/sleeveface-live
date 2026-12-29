@@ -14,7 +14,7 @@ export const queenII: Album = {
       if (abs(q.x) > 0.5 || abs(q.y) > 0.5) return under;
       vec4 p = person(copyOf(uv, centre, vec2(0.5), 1.75));
       float light = lit(p.rgb);
-      vec3 c = grade(p.rgb / exposure() * 0.62, 0.62, 1.0) * smoothstep(0.25, 1.5, light);
+      vec3 c = grade(p.rgb / exposure() * 0.40, 0.6, 1.0) * smoothstep(0.2, 1.7, light);
       c *= mix(1.25, 0.5, smoothstep(-0.3, 0.35, q.y)) * vec3(1.03, 0.97, 0.93);
       // The bodies dissolve into black.
       float fade = smoothstep(0.5, 0.3, length(q * vec2(1.05, 1.0)));

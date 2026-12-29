@@ -35,6 +35,23 @@ import { manMachine } from './man-machine';
 import { darkSide } from './dark-side';
 import { am } from './am';
 import { currents } from './currents';
+import { hitMeHard } from './hit-me-hard';
+import { nevermind } from './nevermind';
+import { melodrama } from './melodrama';
+import { virgin } from './virgin';
+import { mayhem } from './mayhem';
+import { lux } from './lux';
+import { chromakopia } from './chromakopia';
+import { iceman } from './iceman';
+import { harrysHouse } from './harrys-house';
+import { tirarMasFotos } from './tirar-mas-fotos';
+import { containHope } from './contain-hope';
+import { showgirl } from './showgirl';
+import { starrgirl } from './starrgirl';
+import { artOfLoving } from './art-of-loving';
+import { greatDivide } from './great-divide';
+import { velvetUnderground } from './velvet-underground';
+import { gnx } from './gnx';
 
 /** In shelf order. Adding an album means writing one file and listing it here. */
 export const ALBUMS: readonly Album[] = [
@@ -74,4 +91,21 @@ export const ALBUMS: readonly Album[] = [
   darkSide,
   am,
   currents,
+  hitMeHard,
+  nevermind,
+  melodrama,
+  virgin,
+  mayhem,
+  lux,
+  chromakopia,
+  iceman,
+  harrysHouse,
+  tirarMasFotos,
+  containHope,
+  showgirl,
+  starrgirl,
+  artOfLoving,
+  greatDivide,
+  velvetUnderground,
+  gnx,
 ];

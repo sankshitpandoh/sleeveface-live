@@ -21,12 +21,11 @@ export const wishYouWereHere: Album = {
       vec3 c = scenery(vec3(0.5), q);
       // Two of the same person, face to face.
       vec2 size = vec2(0.33, 0.62);
-      vec2 left = vec2(0.17 + 0.66 * 0.29, 0.575), right = vec2(0.17 + 0.66 * 0.71, 0.575);
-      vec4 a = person(copyOf(uv, left, size, 2.15));
+      vec2 left = vec2(0.17 + 0.66 * 0.29, 0.58), right = vec2(0.17 + 0.66 * 0.71, 0.575);
+      vec4 a = person(copyOf(uv, left, size, 2.75));
       vec2 mirrored = vec2(2.0 * right.x - uv.x, uv.y);
-      vec2 at = copyOf(mirrored, right, size, 2.15);
+      vec2 at = copyOf(mirrored, right, size, 2.75);
       vec4 b = person(at);
-      float ground = smoothstep(0.98, 0.9, q.y);
       if (uv.x < 0.505) c = mix(c, photo(a.rgb, 0.75), a.a);
       else c = mix(c, photo(b.rgb, 0.8) * vec3(1.08, 0.98, 0.86), b.a);
 
@@ -34,15 +33,15 @@ export const wishYouWereHere: Album = {
       float heat = 0.0;
       for (float i = 0.0; i < 7.0; i++) {
         vec2 below = mirrored + vec2(0.03 * (noise(vec2(uv.y * 14.0 + uTime * 3.0, i)) - 0.5) - 0.006 * i, 0.021 * i);
-        vec4 s = textureLod(uFrame, copyOf(below, right, size, 2.15), 3.0);
+        vec4 s = textureLod(uFrame, copyOf(below, right, size, 2.75), 3.0);
         heat += s.a * (1.0 - i / 8.0);
       }
       heat /= 4.0;
       float inner = textureLod(uFrame, at, 3.5).a;
-      float side = smoothstep(right.x - 0.03, right.x + 0.10, uv.x);
+      float side = smoothstep(right.x - 0.09, right.x + 0.07, uv.x);
       float lick = fbm(vec2(uv.x * 26.0, uv.y * 15.0 + uTime * 3.2) + fbm(vec2(uv.x * 11.0, uv.y * 9.0 + uTime * 2.0)));
-      float fire = smoothstep(0.42, 0.78, heat * (1.25 - 0.85 * inner) * (0.35 + 0.9 * side) * (0.45 + 1.25 * lick));
-      vec3 flame = mix(vec3(0.93, 0.30, 0.03), vec3(1.0, 0.87, 0.42), smoothstep(0.3, 1.0, fire));
+      float fire = smoothstep(0.36, 0.72, heat * (1.25 - 0.85 * inner) * (0.35 + 0.9 * side) * (0.45 + 1.25 * lick));
+      vec3 flame = mix(vec3(0.93, 0.30, 0.03), vec3(1.0, 0.87, 0.42), smoothstep(0.42, 0.68, lick));
       c = mix(c, flame, fire * step(0.505, uv.x) * 0.94);
       return c * vec3(1.02, 1.0, 0.95) + grain(uv) * 0.04;
     }

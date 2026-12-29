@@ -12,7 +12,12 @@ export const currents: Album = {
       vec2 at = behind(uv);
       // The person parts the lines like a stone in a stream. Further down the
       // flow gets turbulent.
-      float near = textureLod(uFrame, at, 6.0).a, wide = textureLod(uFrame, at, 7.2).a;
+      float near = 0.0, wide = 0.0;
+      for (float i = 0.0; i < 12.0; i++) {
+        vec2 dir = vec2(cos(i * 2.4), sin(i * 2.4)) * sqrt((i + 0.5) / 12.0);
+        near += textureLod(uFrame, at + dir * 0.09 * uRect.zw, 4.5).a / 12.0;
+        wide += textureLod(uFrame, at + dir * 0.22 * uRect.zw, 5.5).a / 12.0;
+      }
       float rough = smoothstep(0.35, 1.0, uv.y) * smoothstep(0.02, 0.5, wide);
       vec2 q = uv * 3.4 - vec2(0.0, uTime * 0.05);
       vec2 swirl = vec2(fbm(q + 1.7), fbm(q + 8.3)) - 0.5;
@@ -41,8 +46,10 @@ export const currents: Album = {
       float dx = textureLod(uFrame, at + vec2(px.x, 0.0), 3.0).a - textureLod(uFrame, at - vec2(px.x, 0.0), 3.0).a;
       float dy = textureLod(uFrame, at + vec2(0.0, px.y), 3.0).a - textureLod(uFrame, at - vec2(0.0, px.y), 3.0).a;
       float tone = smoothstep(0.1, 2.3, light);
-      float bands = 0.5 + 0.5 * sin(tone * 9.0 + 0.6 + dy * 3.0);
-      vec3 steel = mix(vec3(0.10, 0.09, 0.13), vec3(0.93, 0.92, 0.95), mix(tone, bands, 0.34));
+      // Dark horizon in the middle of the range, bright sky above it.
+      float t = tone + 0.10 * dy;
+      float chrome = mix(0.10, 0.62, smoothstep(0.0, 0.30, t)) - 0.45 * smoothstep(0.30, 0.42, t) + 0.80 * smoothstep(0.44, 0.78, t);
+      vec3 steel = mix(vec3(0.05, 0.04, 0.08), vec3(0.95, 0.94, 0.98), clamp(chrome, 0.0, 1.0));
       steel = mix(steel, vec3(0.45, 0.33, 0.62), smoothstep(0.15, 0.7, length(vec2(dx, dy))) * 0.6);
       steel += smoothstep(1.9, 2.6, light) * 0.25;
       return mix(c, steel, p.a);
