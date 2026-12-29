@@ -5,9 +5,12 @@ import { caseStudy } from './case-study';
 import { damn } from './damn';
 import { darkFantasy } from './dark-fantasy';
 import { getRich } from './get-rich';
+import { goodKid } from './good-kid';
 import { hardDaysNight } from './hard-days-night';
 import { igor } from './igor';
 import { madvillainy } from './madvillainy';
+import { miseducation } from './miseducation';
+import { nothingWasTheSame } from './nothing-was-the-same';
 import { sour } from './sour';
 import { unknownPleasures } from './unknown-pleasures';
 
@@ -20,6 +23,9 @@ export const ALBUMS: readonly Album[] = [
   damn,
   madvillainy,
   getRich,
+  miseducation,
+  goodKid,
+  nothingWasTheSame,
   igor,
   aladdinSane,
   unknownPleasures,
