@@ -1,0 +1,56 @@
+import type { Album } from './albums/album';
+
+const THUMB = 144;
+
+/** The list of albums. Each thumbnail is the live cover, not a picture of it. */
+export class Shelf {
+  readonly items: ReadonlyArray<{
+    album: Album;
+    button: HTMLButtonElement;
+    thumbnail: CanvasRenderingContext2D;
+  }>;
+  private readonly clear = document.createElement('button');
+
+  constructor(
+    root: HTMLElement,
+    albums: readonly Album[],
+    onPick: (album: Album) => void,
+    onClear: () => void,
+  ) {
+    const list = document.createElement('ul');
+    this.items = albums.map((album) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = THUMB;
+      const title = document.createElement('span');
+      title.className = 'title';
+      title.textContent = album.title;
+      const artist = document.createElement('span');
+      artist.className = 'artist';
+      artist.textContent = album.artist;
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = `${album.title} – ${album.artist}, ${album.year}`;
+      button.setAttribute('aria-label', `Add ${album.title} by ${album.artist}`);
+      button.append(canvas, title, artist);
+      button.addEventListener('click', () => onPick(album));
+
+      const item = document.createElement('li');
+      item.append(button);
+      list.append(item);
+      return { album, button, thumbnail: canvas.getContext('2d', { alpha: false })! };
+    });
+
+    this.clear.type = 'button';
+    this.clear.className = 'clear';
+    this.clear.textContent = 'Clear all';
+    this.clear.addEventListener('click', onClear);
+    root.append(list, this.clear);
+    this.sync(0, false);
+  }
+
+  sync(coverCount: number, live: boolean) {
+    this.clear.disabled = coverCount === 0;
+    for (const { button } of this.items) button.disabled = !live;
+  }
+}

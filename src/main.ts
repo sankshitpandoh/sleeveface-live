@@ -1,12 +1,19 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource-variable/archivo/wdth-italic.css';
 import './styles.css';
+import { ALBUMS } from './albums';
+import { SLEEVE_FONTS } from './albums/print';
 import { Camera, CameraError, type CameraProblem } from './camera';
+import { Editor } from './editor';
+import type { Rect } from './geometry';
 import { Renderer } from './renderer';
+import { coverRect, Scene } from './scene';
+import { Shelf } from './shelf';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const stage = $('stage');
+const hint = $('hint');
 const intro = $('intro');
 const introText = $('intro-text');
 const startButton = $<HTMLButtonElement>('start');
@@ -21,8 +28,49 @@ const CAMERA_HELP: Record<CameraProblem, string> = {
 
 const renderer = new Renderer($<HTMLCanvasElement>('view'));
 const camera = new Camera(() => showIntro('The camera was disconnected.'));
+const albums = new Map(ALBUMS.map((album) => [album.id, album]));
 let live = false;
 let dirty = true;
+let nextThumbnail = 0;
+let explained = false;
+
+const scene = new Scene(() => {
+  dirty = true;
+  refresh();
+});
+const editor = new Editor(
+  $('covers'),
+  scene,
+  (cover) => albums.get(cover.album)!.title,
+  () => shelf.items[0].button.focus(),
+);
+const shelf = new Shelf(
+  $('shelf'),
+  ALBUMS,
+  (album) => {
+    editor.select(scene.add(album.id, renderer.stage).id);
+    if (scene.covers.length === 2 && !explained) {
+      explained = true;
+      say('Lean from side to side to step from one cover into the other', 6000);
+    }
+  },
+  () => scene.clear(),
+);
+
+function refresh() {
+  editor.sync();
+  shelf.sync(scene.covers.length, live);
+  if (live && scene.covers.length === 0) say('Pick a cover below');
+  else if (scene.covers.length === 1 || !live) hint.hidden = true;
+}
+
+let hintTimer = 0;
+function say(message: string, forMs?: number) {
+  clearTimeout(hintTimer);
+  hint.textContent = message;
+  hint.hidden = false;
+  if (forMs) hintTimer = window.setTimeout(() => (hint.hidden = true), forMs);
+}
 
 function showIntro(message: string) {
   live = false;
@@ -30,6 +78,7 @@ function showIntro(message: string) {
   startButton.textContent = 'Try again';
   startButton.disabled = false;
   intro.hidden = false;
+  refresh();
 }
 
 async function start() {
@@ -39,27 +88,52 @@ async function start() {
     await camera.start();
     live = true;
     intro.hidden = true;
+    refresh();
   } catch (error) {
     showIntro(CAMERA_HELP[error instanceof CameraError ? error.problem : 'busy']);
   }
 }
 
-function frame() {
-  requestAnimationFrame(frame);
-  const fresh = live && camera.grab();
-  if (fresh) renderer.update(camera.frame);
-  if (fresh || dirty) renderer.render();
+/** The part of the stage that thumbnails look at: a square in the middle. */
+function thumbnailView(): Rect {
+  return coverRect({ x: 0.5, y: 0.5, size: 0.95 }, renderer.stage);
+}
+
+function draw(now: number) {
+  const time = now / 1000;
+  // One thumbnail per frame is plenty, and keeps the cost flat as the list grows.
+  const { album, thumbnail } = shelf.items[nextThumbnail++ % shelf.items.length];
+  renderer.renderThumbnail(album, thumbnailView(), thumbnail, time);
+  renderer.render(
+    scene.covers.map((cover) => ({
+      album: albums.get(cover.album)!,
+      rect: coverRect(cover, renderer.stage),
+    })),
+    time,
+  );
   dirty = false;
 }
 
-new ResizeObserver(() => {
+function frame(now: number) {
+  requestAnimationFrame(frame);
+  const fresh = live && camera.grab();
+  if (fresh) renderer.update(camera.frame);
+  if (fresh || dirty || nextThumbnail < shelf.items.length) draw(now);
+}
+
+function resize() {
   const density = Math.min(devicePixelRatio, 2);
   renderer.resize(stage.clientWidth * density, stage.clientHeight * density);
   if (live) renderer.update(camera.frame);
-  renderer.render();
-}).observe(stage);
+  editor.sync();
+  draw(performance.now());
+}
 
 startButton.addEventListener('click', start);
+
+// Sleeves are typeset once, so their fonts have to be ready before the first draw.
+await Promise.allSettled(SLEEVE_FONTS.map((font) => document.fonts.load(font)));
+new ResizeObserver(resize).observe(stage);
 requestAnimationFrame(frame);
 
 // Returning visitors who already allowed the camera go straight in.

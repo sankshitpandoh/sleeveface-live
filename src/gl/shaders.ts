@@ -34,3 +34,81 @@ out vec4 outColor;
 void main() {
   outColor = vec4(texture(uFrame, vUv).rgb, 1.0);
 }`;
+
+/** Prepended to every album's shader. */
+export const COVER_PRELUDE = `#version 300 es
+precision highp float;
+/** The camera in stage space, mipmapped. */
+uniform sampler2D uFrame;
+/** The printed parts of the sleeve, premultiplied. */
+uniform sampler2D uPrint;
+/** Where this cover sits on the stage: x, y, width, height. */
+uniform vec4 uRect;
+uniform float uTime;
+in vec2 vUv;
+out vec4 outColor;
+
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+float fbm(vec2 p) {
+  return noise(p) * 0.5 + noise(p * 2.03 + 7.1) * 0.27 + noise(p * 4.1 + 3.7) * 0.15 + noise(p * 8.3) * 0.08;
+}
+
+/** Moving film grain, -0.5..0.5, at a fixed scale relative to the cover. */
+float grain(vec2 uv) {
+  return hash(floor(uv * 520.0) + floor(uTime * 18.0) * 17.0) - 0.5;
+}
+
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+vec3 grade(vec3 c, float saturation, float gain) {
+  return clamp(mix(vec3(luma(c)), c, saturation) * gain, 0.0, 1.0);
+}
+
+bool inside(vec2 p) { return all(greaterThanEqual(p, vec2(0))) && all(lessThan(p, vec2(1))); }
+
+/** The point of the stage directly behind this point of the cover. */
+vec2 behind(vec2 uv) { return uRect.xy + uv * uRect.zw; }
+
+/**
+ * Like behind(), but zoomed out around the centre of a window in the cover.
+ * The view shifts just enough to never run off the edge of the camera.
+ */
+vec2 through(vec2 uv, vec2 centre, vec2 size, float zoom) {
+  vec2 halfView = size * uRect.zw * zoom * 0.5;
+  halfView *= min(1.0, 0.5 / max(halfView.x, halfView.y));
+  vec2 middle = clamp(behind(centre), halfView, 1.0 - halfView);
+  return middle + (uv - centre) / size * 2.0 * halfView;
+}
+`;
+
+export const COVER_MAIN = `
+void main() {
+  vec3 c = cover(vUv);
+  vec4 printed = texture(uPrint, vUv);
+  outColor = vec4(c * (1.0 - printed.a) + printed.rgb, 1.0);
+}`;
+
+/** A soft drop shadow. The quad is the cover grown by uGrow on every side. */
+export const SHADOW_FRAGMENT = `#version 300 es
+precision highp float;
+uniform float uGrow;
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  vec2 p = abs(vUv - 0.5) * (1.0 + 2.0 * uGrow) - 0.5 + uGrow * 0.35;
+  float d = length(max(p, 0.0)) + min(max(p.x, p.y), 0.0);
+  float a = 1.0 - smoothstep(-uGrow * 0.6, uGrow * 0.8, d);
+  outColor = vec4(0.0, 0.0, 0.0, a * 0.42);
+}`;

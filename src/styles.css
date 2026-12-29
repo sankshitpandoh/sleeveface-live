@@ -120,3 +120,195 @@ button {
   transform: translateX(-50%);
   pointer-events: none;
 }
+
+.covers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Gives covers their own stacking order, below the controls. */
+  isolation: isolate;
+}
+
+.cover {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+  outline-offset: 4px;
+}
+
+.cover:active {
+  cursor: grabbing;
+}
+
+/* The selection frame already shows which cover has focus. */
+.cover:focus {
+  outline: none;
+}
+
+.frame,
+.toolbar {
+  position: absolute;
+  z-index: 1000;
+  transition: opacity 0.25s;
+}
+
+.idle .frame,
+.idle .toolbar:not(:focus-within) {
+  opacity: 0;
+}
+
+.frame {
+  outline: 1.5px solid #fff;
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.handle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.55);
+}
+
+.toolbar {
+  top: 0;
+  left: 0;
+  display: flex;
+  border-radius: 4px;
+  background: var(--floor);
+}
+
+.toolbar button {
+  min-height: 2.5rem;
+  padding: 0 0.85rem;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.toolbar button + button {
+  border-left: 1px solid var(--line);
+}
+
+.toolbar button:hover:enabled {
+  background: var(--line);
+}
+
+.toolbar button:disabled {
+  color: #6d7078;
+  cursor: default;
+}
+
+.shelf {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--shelf);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.shelf ul {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.shelf li {
+  flex: none;
+}
+
+.shelf li button {
+  display: grid;
+  width: 6.5rem;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+}
+
+.shelf li button:hover:enabled {
+  background: var(--line);
+}
+
+.shelf li button:disabled {
+  cursor: default;
+}
+
+.shelf :focus-visible {
+  outline-offset: -2px;
+}
+
+.shelf canvas {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.shelf .title,
+.shelf .artist {
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf .title {
+  font-weight: 600;
+}
+
+.shelf .artist {
+  color: var(--ink-soft);
+}
+
+.clear {
+  flex: none;
+  min-height: 2.75rem;
+  margin: 0 0.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: none;
+  font-size: 0.875rem;
+}
+
+.clear:hover:enabled {
+  background: var(--line);
+}
+
+.clear:disabled {
+  visibility: hidden;
+}
+
+@media (max-height: 520px) {
+  .shelf canvas {
+    width: 3rem;
+    height: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .toolbar {
+    transition: none;
+  }
+}

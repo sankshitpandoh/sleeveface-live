@@ -1,0 +1,13 @@
+export interface Album {
+  id: string;
+  title: string;
+  artist: string;
+  year: number;
+  /**
+   * GLSL defining `vec3 cover(vec2 uv)`, where uv runs 0..1 across the cover
+   * from the top left. See COVER_PRELUDE in gl/shaders.ts for what it can use.
+   */
+  shader: string;
+  /** Draws the printed parts of the sleeve; leave the live parts transparent. */
+  print?(ctx: CanvasRenderingContext2D, size: number): void;
+}

@@ -1,13 +1,37 @@
-import { visibleFraction, type Size } from './geometry';
+import type { Album } from './albums/album';
+import { visibleFraction, type Rect, type Size } from './geometry';
 import { Program } from './gl/program';
-import { COPY_FRAGMENT, FRAME_FRAGMENT, QUAD_VERTEX } from './gl/shaders';
+import {
+  COPY_FRAGMENT,
+  COVER_MAIN,
+  COVER_PRELUDE,
+  FRAME_FRAGMENT,
+  QUAD_VERTEX,
+  SHADOW_FRAGMENT,
+} from './gl/shaders';
 
 const MAX_FRAME_HEIGHT = 1080;
+const PRINT_SIZE = 1024;
+const SHADOW_GROW = 0.09;
+const FULL: Rect = { x: 0, y: 0, w: 1, h: 1 };
+
+/** An album's GPU resources. */
+interface Sleeve {
+  program: Program;
+  print: WebGLTexture;
+}
+
+export interface PlacedCover {
+  album: Album;
+  rect: Rect;
+}
 
 export class Renderer {
   private readonly gl: WebGL2RenderingContext;
   private readonly framePass: Program;
   private readonly copyPass: Program;
+  private readonly shadowPass: Program;
+  private readonly sleeves = new Map<string, Sleeve>();
   private readonly video: WebGLTexture;
   /** The camera frame in stage space. Every cover samples this. */
   private readonly frame: WebGLTexture;
@@ -22,6 +46,9 @@ export class Renderer {
 
     this.framePass = new Program(gl, QUAD_VERTEX, FRAME_FRAGMENT);
     this.copyPass = new Program(gl, QUAD_VERTEX, COPY_FRAGMENT);
+    this.shadowPass = new Program(gl, QUAD_VERTEX, SHADOW_FRAGMENT);
+    // Everything that blends is premultiplied.
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     this.video = this.createTexture(gl.LINEAR);
     this.frame = this.createTexture(gl.LINEAR_MIPMAP_LINEAR);
@@ -54,27 +81,92 @@ export class Renderer {
     gl.viewport(0, 0, this.frameSize.w, this.frameSize.h);
     this.framePass
       .use()
-      .float('uDest', 0, 0, 1, 1)
-      .float('uFlip', 0)
       .float('uVisible', visible.w, visible.h)
       .texture('uVideo', 0, this.video);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.quad(this.framePass, FULL, 0);
 
     // Mipmaps give correct averages for mosaics and blurs.
     gl.bindTexture(gl.TEXTURE_2D, this.frame);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
 
-  render() {
+  /** Draws the camera and the covers on top of it, back to front. */
+  render(covers: readonly PlacedCover[], time: number) {
     const { gl, stage } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, stage.w, stage.h);
-    this.copyPass
+    this.copyPass.use().texture('uFrame', 0, this.frame);
+    this.quad(this.copyPass, FULL);
+
+    for (const { album, rect } of covers) {
+      const growX = rect.w * SHADOW_GROW;
+      const growY = rect.h * SHADOW_GROW;
+      gl.enable(gl.BLEND);
+      this.shadowPass.use().float('uGrow', SHADOW_GROW);
+      this.quad(this.shadowPass, {
+        x: rect.x - growX,
+        y: rect.y - growY,
+        w: rect.w + 2 * growX,
+        h: rect.h + 2 * growY,
+      });
+      gl.disable(gl.BLEND);
+      this.drawCover(album, rect, rect, time);
+    }
+  }
+
+  /**
+   * Draws one cover on its own, looking at `view`, into a 2D canvas. It borrows
+   * a corner of the main canvas, so call this before render().
+   */
+  renderThumbnail(album: Album, view: Rect, target: CanvasRenderingContext2D, time: number) {
+    const { gl } = this;
+    const { width, height } = target.canvas;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, width, height);
+    this.drawCover(album, view, FULL, time);
+    target.drawImage(this.canvas, 0, this.stage.h - height, width, height, 0, 0, width, height);
+  }
+
+  private drawCover(album: Album, view: Rect, dest: Rect, time: number) {
+    const { program, print } = this.sleeve(album);
+    program
       .use()
-      .float('uDest', 0, 0, 1, 1)
-      .float('uFlip', 1)
-      .texture('uFrame', 0, this.frame);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      .float('uRect', view.x, view.y, view.w, view.h)
+      .float('uTime', time)
+      .texture('uFrame', 0, this.frame)
+      .texture('uPrint', 1, print);
+    this.quad(program, dest);
+  }
+
+  private quad(program: Program, dest: Rect, flip = 1) {
+    program.float('uDest', dest.x, dest.y, dest.w, dest.h).float('uFlip', flip);
+    this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  private sleeve(album: Album): Sleeve {
+    let sleeve = this.sleeves.get(album.id);
+    if (!sleeve) {
+      sleeve = {
+        program: new Program(this.gl, QUAD_VERTEX, COVER_PRELUDE + album.shader + COVER_MAIN),
+        print: this.paint(PRINT_SIZE, album.print),
+      };
+      this.sleeves.set(album.id, sleeve);
+    }
+    return sleeve;
+  }
+
+  /** Runs a 2D drawing function and uploads the result as a texture. */
+  private paint(size: number, draw?: (ctx: CanvasRenderingContext2D, size: number) => void) {
+    const { gl } = this;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = draw ? size : 1;
+    draw?.(canvas.getContext('2d')!, size);
+    const texture = this.createTexture(gl.LINEAR_MIPMAP_LINEAR);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return texture;
   }
 
   private createTexture(minFilter: number) {
