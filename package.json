@@ -1,0 +1,25 @@
+{
+  "name": "sleeveface-live",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "assets": "node scripts/copy-wasm.mjs",
+    "predev": "npm run assets",
+    "dev": "vite",
+    "prebuild": "npm run assets",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@mediapipe/tasks-vision": "^1.5.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}
