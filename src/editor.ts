@@ -168,7 +168,15 @@ export class Editor {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
-    button.addEventListener('click', run);
+    // A tap that wakes the faded controls is delivered as a click on whatever
+    // has appeared under the finger, so only count presses that began here.
+    let pressed = false;
+    button.addEventListener('pointerdown', () => (pressed = true));
+    button.addEventListener('click', (event) => {
+      const fromKeyboard = event.detail === 0;
+      if (pressed || fromKeyboard) run();
+      pressed = false;
+    });
     return button;
   }
 

@@ -152,9 +152,15 @@ button {
   transition: opacity 0.25s;
 }
 
+/* Faded controls must not take taps: touch gives no warning before it lands. */
 .idle .frame,
-.idle .toolbar:not(:focus-within) {
+.idle .toolbar:not(:has(:focus-visible)) {
   opacity: 0;
+}
+
+.idle .handle,
+.idle .toolbar:not(:has(:focus-visible)) {
+  pointer-events: none;
 }
 
 .frame {
