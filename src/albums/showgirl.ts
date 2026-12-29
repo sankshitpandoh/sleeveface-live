@@ -51,8 +51,9 @@ export const showgirl: Album = {
       c = mix(c, vec3(0.88, 0.99, 0.93), rim * 0.55);
       // Glints where the surface catches the lamps.
       float a1 = noise(uv * vec2(20.0, 15.0) + uTime * 0.25), a2 = noise(uv * vec2(17.0, 19.0) - uTime * 0.21 + 5.0);
-      float glint = pow(1.0 - min(abs(a1 - a2) * 3.4, 1.0), 9.0) * smoothstep(0.50, 0.68, noise(uv * 4.0 + 2.0));
-      c += vec3(0.85, 0.95, 0.85) * glint * 0.55;
+      float glint = pow(1.0 - min(abs(a1 - a2) * 3.4, 1.0), 9.0) * smoothstep(0.60, 0.80, noise(uv * 4.0 + 2.0))
+        * (1.0 - smoothstep(0.3, 0.8, textureLod(uFrame, behind(uv), 3.0).a));
+      c += vec3(0.85, 0.95, 0.85) * glint * 0.7;
 
       // Lettering in orange glitter.
       float ink = texture(uBackdrop, uv).a;

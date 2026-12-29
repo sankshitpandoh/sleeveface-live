@@ -15,6 +15,39 @@ void main() {
 }`;
 
 /**
+ * The quad for covers, which also measures the light once per cover. The whole
+ * picture sets the exposure, unless the people in it are much darker than the
+ * room: then they do, so that dark skin or a bright window behind someone does
+ * not turn them into a silhouette.
+ */
+export const COVER_VERTEX = `#version 300 es
+uniform vec4 uDest;
+uniform float uFlip;
+uniform sampler2D uFrame;
+out vec2 vUv;
+flat out float vExposure;
+void main() {
+  vUv = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  vec2 p = uDest.xy + vUv * uDest.zw;
+  p.y = mix(p.y, 1.0 - p.y, uFlip);
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+
+  const vec3 LUMA = vec3(0.299, 0.587, 0.114);
+  float room = dot(textureLod(uFrame, vec2(0.5), 20.0).rgb, LUMA);
+  float light = 0.0, area = 0.0;
+  for (int y = 0; y < 12; y++) {
+    for (int x = 0; x < 16; x++) {
+      vec4 c = textureLod(uFrame, (vec2(x, y) + 0.5) / vec2(16.0, 12.0), 4.0);
+      float w = smoothstep(0.6, 0.95, c.a);
+      light += dot(c.rgb, LUMA) * w;
+      area += w;
+    }
+  }
+  float people = area > 2.0 ? light / area : room;
+  vExposure = clamp(min(room, people * 1.5), 0.08, 0.6);
+}`;
+
+/**
  * Brings the camera frame into stage space, with the person mask in alpha.
  *
  * The mask is only 256 px wide, so its edges are refined against the camera
@@ -74,6 +107,7 @@ uniform float uNewest;
 uniform vec4 uRect;
 uniform float uTime;
 in vec2 vUv;
+flat in float vExposure;
 out vec4 outColor;
 
 float hash(vec2 p) {
@@ -110,10 +144,8 @@ vec3 grade(vec3 c, float saturation, float gain) {
   return clamp(mix(vec3(luma(c)), c, saturation) * gain, 0.0, 1.0);
 }
 
-/** Average brightness of the picture, for looks that must survive dim rooms. */
-float exposure() {
-  return clamp(luma(textureLod(uFrame, vec2(0.5), 20.0).rgb), 0.08, 0.6);
-}
+/** The brightness that counts as average, for looks that must survive any room. */
+float exposure() { return vExposure; }
 
 /** Brightness relative to the rest of the picture: about 1 is average. */
 float lit(vec3 c) { return luma(c) / exposure(); }

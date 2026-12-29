@@ -37,28 +37,63 @@ The controls fade after a few seconds without input, so they stay out of the pic
 
 ## Albums
 
-| Album | What happens to you |
-|---|---|
-| My Beautiful Dark Twisted Fantasy | A 10 × 10 mosaic in a gilt frame |
-| SOUR | Cut out on purple paper, with stickers that follow your face |
-| Blonde | The photo on the white sleeve |
-| CASE STUDY 01 | A blurred silhouette against the evening sky |
-| DAMN. | Cut out against a dark red brick wall |
-| Madvillainy | Wearing the metal mask, in black and white |
-| Get Rich or Die Tryin' | Behind shattered glass, each shard slightly out of place |
-| The Miseducation of Lauryn Hill | Carved into a wooden desk |
-| good kid, m.A.A.d city | A faded Polaroid with a black bar over your eyes |
-| Nothing Was the Same | An oil painting against a cloudy sky |
-| Man on the Moon | Ink-washed into the moon |
-| The Low End Theory | Painted in red and green stripes |
-| Illmatic | Faded over a street of apartment blocks |
-| Stankonia | In front of the black and white flag |
-| Whole Lotta Red | A two-tone stencil |
-| The Chronic | A studio portrait in the oval frame |
-| IGOR | A black and white photocopy on pink |
-| Aladdin Sane | Airbrushed, with the lightning bolt painted on your face |
-| Unknown Pleasures | The ridges in the plot |
-| A Hard Day's Night | Twenty photos, each a moment older than the last |
+There are 53, from 1958 to 2026. The buttons above the shelf narrow them down.
+
+| Album | Artist | What happens to you |
+|---|---|---|
+| My Beautiful Dark Twisted Fantasy | Kanye West | A 10 × 10 mosaic in a gilt frame |
+| SOUR | Olivia Rodrigo | Cut out on purple paper, with stickers that follow your face |
+| Blonde | Frank Ocean | The photo on the white sleeve |
+| CASE STUDY 01 | Daniel Caesar | A blurred silhouette against the evening sky |
+| DAMN. | Kendrick Lamar | Cut out against a dark red brick wall |
+| BRAT | Charli xcx | Low-resolution green, behind the word |
+| ICEMAN | Drake | Covered in rhinestones that flash as you move |
+| Nevermind | Nirvana | Underwater, with the dollar just out of reach |
+| Starboy | The Weeknd | Lit blue against red, in front of the title |
+| Madvillainy | Madvillain | Wearing the metal mask, in black and white |
+| The Dark Side of the Moon | Pink Floyd | Inside the prism, splitting into colours |
+| CHROMAKOPIA | Tyler, The Creator | A sepia portrait with a spotlight and a hard shadow |
+| DeBÍ TiRAR MáS FOToS | Bad Bunny | Behind the two plastic chairs, under the banana trees |
+| Get Rich or Die Tryin' | 50 Cent | Behind shattered glass, each shard slightly out of place |
+| HIT ME HARD AND SOFT | Billie Eilish | Sinking through dark water below the door |
+| Remain in Light | Talking Heads | Four portraits with the faces filled in with red pixels |
+| The Miseducation of Lauryn Hill | Lauryn Hill | Carved into a wooden desk |
+| you seem pretty sad for a girl so in love | Olivia Rodrigo | Upside down on a swing |
+| AM | Arctic Monkeys | The sound wave: it swells where you are |
+| good kid, m.A.A.d city | Kendrick Lamar | A faded Polaroid with a black bar over your eyes |
+| LUX | ROSALÍA | Dressed in white against a blue sky |
+| Bad | Michael Jackson | A studio shot on white, with the sprayed title |
+| GNX | Kendrick Lamar | In front of the car, in black and white |
+| Currents | Tame Impala | Polished chrome that bends the lines around you |
+| IGOR | Tyler, The Creator | A black and white photocopy on pink |
+| The Life of a Showgirl | Taylor Swift | In green water, cut into shards |
+| London Calling | The Clash | A shaken black and white concert photo |
+| Nothing Was the Same | Drake | An oil painting against a cloudy sky |
+| Harry's House | Harry Styles | In the upside-down living room |
+| The Velvet Underground & Nico | The Velvet Underground & Nico | Screen-printed onto the banana |
+| Man on the Moon: The End of Day | Kid Cudi | Ink-washed into the moon |
+| MAYHEM | Lady Gaga | In a cracked mirror, with an echo of a moment ago |
+| Queen II | Queen | Four faces in the dark |
+| The Low End Theory | A Tribe Called Quest | Painted in red and green stripes |
+| Starrgirl | Ayra Starr | Next to a violet laser that lights you up |
+| Demon Days | Gorillaz | Four cartoon portraits |
+| Illmatic | Nas | Faded over a street of apartment blocks |
+| Melodrama | Lorde | Painted in lamplight orange and midnight blue |
+| Aladdin Sane | David Bowie | Airbrushed, with the lightning bolt painted on your face |
+| Stankonia | Outkast | In front of the black and white flag |
+| Virgin | Lorde | An X-ray |
+| Wish You Were Here | Pink Floyd | Meeting yourself, while one of you is on fire |
+| Whole Lotta Red | Playboi Carti | A two-tone stencil |
+| THIS MUSIC MAY CONTAIN HOPE. | RAYE | Under storm clouds and an open hatch |
+| Unknown Pleasures | Joy Division | The ridges in the plot |
+| The Chronic | Dr. Dre | A studio portrait in the oval frame |
+| The Art of Loving | Olivia Dean | Overexposed black and white film |
+| Parallel Lines | Blondie | In front of the stripes |
+| The Great Divide | Noah Kahan | Outside the window at dusk |
+| The Man-Machine | Kraftwerk | Four robots in red shirts |
+| “Heroes” | David Bowie | A hard-lit black and white portrait |
+| Blue Train | John Coltrane | Printed in one blue ink |
+| A Hard Day's Night | The Beatles | Twenty photos, each a moment older than the last |
 
 ### Adding one
 
@@ -67,8 +102,11 @@ Create a file in `src/albums/` and list it in `src/albums/index.ts`. An album ha
 - `shader`: a GLSL function, `vec3 cover(vec2 uv)`, that colours each point of the
   sleeve. `COVER_PRELUDE` in `src/gl/shaders.ts` has the helpers: `behind` and
   `through` look at the stage behind the cover, `person` cuts people out, and
-  `past` looks back in time.
+  `past` looks back in time. Use `lit` or `photo` rather than raw brightness: they
+  allow for the room, and for people who are much darker than it.
 - `print` (optional): draws type and labels with the 2D canvas API.
+- `backdrop` (optional): draws scenery the same way. The shader places it behind
+  people with `scenery`.
 - `face` (optional): draws make-up or stickers, which are wrapped around the face.
   `faceArea` limits them to part of the cover, such as a photo.
 
@@ -98,5 +136,5 @@ The sleeves are drawn in code as tributes; no original artwork is included. Albu
 titles and designs belong to their owners, and this project isn't affiliated with them.
 Models, runtime and `src/face-mesh.json` (derived from the canonical face model) come
 from [MediaPipe](https://github.com/google-ai-edge/mediapipe), Apache 2.0. Typefaces
-are Archivo, Pirata One, Playball, Rye and Silkscreen (OFL 1.1), and Rock Salt and
+are Archivo, Besley, Pirata One, Playball, Rye and Silkscreen (OFL 1.1), and Rock Salt and
 Permanent Marker (Apache 2.0).

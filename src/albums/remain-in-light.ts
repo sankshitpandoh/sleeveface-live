@@ -30,7 +30,7 @@ export const remainInLight: Album = {
       vec4 b = textureLod(uFrame, there, 1.6);
       vec4 wide = textureLod(uFrame, there, 5.0);
       float warm = smoothstep(0.02, 0.10, (b.r - b.b) / max(luma(b.rgb), 0.05));
-      float filled = step(0.5, smoothstep(0.7, 0.95, lit(b.rgb)) * warm * step(0.85, b.a)) * step(0.72, wide.a)
+      float filled = step(0.5, smoothstep(0.45, 0.75, lit(b.rgb)) * warm * step(0.85, b.a)) * step(0.72, wide.a)
         * step(0.80, luma(b.rgb) / max(luma(textureLod(uFrame, there, 4.2).rgb), 0.02));
       vec3 red = vec3(0.86, 0.13, 0.13) * (0.90 + 0.12 * smoothstep(0.8, 2.0, lit(p.rgb)));
       return mix(c, red, filled) + grain(uv) * 0.05;

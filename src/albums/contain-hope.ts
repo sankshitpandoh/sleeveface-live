@@ -54,9 +54,6 @@ export const containHope: Album = {
       const w = [0.1, 0.15, 0.1, 0.205, 0.14][i];
       fitText(ctx, line, '700 $', { x: s(0.8075 - w / 2), y: s(0.08 + i * 0.041), w: s(w), h: s(0.032) }, 'Georgia, "Times New Roman", serif');
     });
-  },
-  print(ctx, size) {
-    const s = (v: number) => v * size;
     // The rope that pulled it open.
     ctx.lineCap = 'round';
     for (const [colour, width, dash] of [['#2c1f15', 0.0095, []], ['#a98657', 0.007, []], ['#6b4f30', 0.007, [0.004, 0.009]]] as const) {
@@ -76,6 +73,9 @@ export const containHope: Album = {
       ctx.ellipse(s(0.625 + dx), s(0.15 + dy), s(0.016), s(0.007), r, 0, 7);
       ctx.fill();
     }
+  },
+  print(ctx, size) {
+    const s = (v: number) => v * size;
     // One flower in the grass.
     ctx.strokeStyle = '#3d5a22';
     ctx.lineWidth = s(0.003);

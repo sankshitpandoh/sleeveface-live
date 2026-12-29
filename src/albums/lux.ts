@@ -18,9 +18,10 @@ export const lux: Album = {
       // to white cloth, with folds taken from whatever is really there.
       vec3 skin = photo(p.rgb, 0.68) * vec3(1.05, 0.98, 0.86);
       vec4 soft = textureLod(uFrame, at, 2.5);
-      // Judged over an area, so that eyes and lips count as part of the face.
+      // Judged by hue alone, which works for any skin tone, and over an area,
+      // so that eyes and lips count as part of the face.
       vec3 area = textureLod(uFrame, at, 5.0).rgb * 0.6 + textureLod(uFrame, at, 3.5).rgb * 0.4;
-      float warm = smoothstep(0.16, 0.34, (area.r - area.b) / max(max(area.r, area.b), 0.05)) * smoothstep(0.55, 0.85, lit(area));
+      float warm = smoothstep(0.16, 0.34, (area.r - area.b) / max(max(area.r, area.b), 0.05));
       float weave = light / max(lit(soft.rgb), 0.12);
       vec3 cloth = mix(vec3(0.60, 0.53, 0.45), vec3(0.985, 0.95, 0.885), clamp(0.62 + 0.42 * (weave - 1.0) + 0.12 * lit(soft.rgb), 0.0, 1.0));
       float turn = textureLod(uFrame, at + vec2(0.05, -0.05) * uRect.zw, 5.0).a - textureLod(uFrame, at - vec2(0.05, -0.05) * uRect.zw, 5.0).a;

@@ -78,13 +78,12 @@ export const greatDivide: Album = {
     cut(left, middle + 0.014, left + half, bottom);
     cut(left + half + bar, middle + 0.014, right, bottom);
     // Yellow flowers in the room, out of focus.
-    ctx.filter = `blur(${s(0.006)}px)`;
-    for (const [x, y, r] of [[0.03, 0.62, 0.024], [0.06, 0.66, 0.018], [0.015, 0.7, 0.026], [0.05, 0.6, 0.014], [0.02, 0.83, 0.022]]) {
-      ctx.fillStyle = 'rgb(196 140 34 / 0.85)';
-      ctx.beginPath();
-      ctx.arc(s(x), s(y), s(r), 0, 7);
-      ctx.fill();
+    for (const [x, y, r] of [[0.03, 0.62, 0.034], [0.06, 0.66, 0.026], [0.015, 0.7, 0.036], [0.05, 0.6, 0.022], [0.02, 0.83, 0.03]]) {
+      const petal = ctx.createRadialGradient(s(x), s(y), 0, s(x), s(y), s(r));
+      petal.addColorStop(0.3, 'rgb(196 140 34 / 0.85)');
+      petal.addColorStop(1, 'rgb(196 140 34 / 0)');
+      ctx.fillStyle = petal;
+      ctx.fillRect(s(x - r), s(y - r), s(r * 2), s(r * 2));
     }
-    ctx.filter = 'none';
   },
 };

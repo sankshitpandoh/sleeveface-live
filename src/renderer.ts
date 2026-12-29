@@ -6,6 +6,7 @@ import {
   COPY_FRAGMENT,
   COVER_MAIN,
   COVER_PRELUDE,
+  COVER_VERTEX,
   FACE_FRAGMENT,
   FACE_VERTEX,
   FRAME_FRAGMENT,
@@ -251,7 +252,7 @@ export class Renderer {
     let sleeve = this.sleeves.get(album.id);
     if (!sleeve) {
       sleeve = {
-        program: new Program(this.gl, QUAD_VERTEX, COVER_PRELUDE + album.shader + COVER_MAIN),
+        program: new Program(this.gl, COVER_VERTEX, COVER_PRELUDE + album.shader + COVER_MAIN),
       };
       this.sleeves.set(album.id, sleeve);
     }
