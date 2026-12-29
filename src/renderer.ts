@@ -9,6 +9,7 @@ import {
   QUAD_VERTEX,
   SHADOW_FRAGMENT,
 } from './gl/shaders';
+import type { Mask } from './vision';
 
 const MAX_FRAME_HEIGHT = 1080;
 const PRINT_SIZE = 1024;
@@ -33,6 +34,7 @@ export class Renderer {
   private readonly shadowPass: Program;
   private readonly sleeves = new Map<string, Sleeve>();
   private readonly video: WebGLTexture;
+  private readonly mask: WebGLTexture;
   /** The camera frame in stage space. Every cover samples this. */
   private readonly frame: WebGLTexture;
   private readonly frameTarget: WebGLFramebuffer;
@@ -51,6 +53,8 @@ export class Renderer {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     this.video = this.createTexture(gl.LINEAR);
+    this.mask = this.createTexture(gl.LINEAR);
+    this.uploadMask({ data: new Uint8Array(1), w: 1, h: 1 });
     this.frame = this.createTexture(gl.LINEAR_MIPMAP_LINEAR);
     this.frameTarget = gl.createFramebuffer();
     this.allocateFrame({ w: 16, h: 9 });
@@ -65,8 +69,9 @@ export class Renderer {
     this.canvas.height = Math.max(1, Math.round(h));
   }
 
-  /** Uploads a new camera frame. */
-  update(source: HTMLCanvasElement) {
+  /** Uploads a new camera frame and the mask that was computed from it. */
+  update(source: HTMLCanvasElement, mask: Mask | null) {
+    if (mask) this.uploadMask(mask);
     const { gl, stage } = this;
     const visible = visibleFraction(stage, { w: source.width, h: source.height });
 
@@ -82,7 +87,8 @@ export class Renderer {
     this.framePass
       .use()
       .float('uVisible', visible.w, visible.h)
-      .texture('uVideo', 0, this.video);
+      .texture('uVideo', 0, this.video)
+      .texture('uMask', 1, this.mask);
     this.quad(this.framePass, FULL, 0);
 
     // Mipmaps give correct averages for mosaics and blurs.
@@ -167,6 +173,14 @@ export class Renderer {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.generateMipmap(gl.TEXTURE_2D);
     return texture;
+  }
+
+  private uploadMask({ data, w, h }: Mask) {
+    const { gl } = this;
+    gl.bindTexture(gl.TEXTURE_2D, this.mask);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   }
 
   private createTexture(minFilter: number) {

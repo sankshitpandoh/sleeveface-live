@@ -14,16 +14,35 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-/** Brings the camera frame into stage space. */
+/**
+ * Brings the camera frame into stage space, with the person mask in alpha.
+ *
+ * The mask is only 256 px wide, so its edges are refined against the camera
+ * picture: neighbouring mask samples count for more when the camera shows a
+ * similar colour there. That pulls the edge onto the real outline.
+ */
 export const FRAME_FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D uVideo;
+uniform sampler2D uMask;
 uniform vec2 uVisible;
 in vec2 vUv;
 out vec4 outColor;
 void main() {
   vec2 cam = 0.5 + (vUv - 0.5) * vec2(-uVisible.x, uVisible.y);
-  outColor = vec4(texture(uVideo, cam).rgb, 0.0);
+  vec3 here = texture(uVideo, cam).rgb;
+  vec2 texel = 1.0 / vec2(textureSize(uMask, 0));
+  float sum = 0.0, total = 0.0;
+  for (int y = -2; y <= 2; y++) {
+    for (int x = -2; x <= 2; x++) {
+      vec2 at = cam + vec2(x, y) * texel * 0.9;
+      vec3 d = texture(uVideo, at).rgb - here;
+      float w = exp(-float(x * x + y * y) * 0.22 - dot(d, d) * 90.0);
+      sum += texture(uMask, at).r * w;
+      total += w;
+    }
+  }
+  outColor = vec4(here, sum / total);
 }`;
 
 export const COPY_FRAGMENT = `#version 300 es
@@ -38,7 +57,7 @@ void main() {
 /** Prepended to every album's shader. */
 export const COVER_PRELUDE = `#version 300 es
 precision highp float;
-/** The camera in stage space, mipmapped. */
+/** The camera in stage space, mipmapped. Alpha is how likely a person is there. */
 uniform sampler2D uFrame;
 /** The printed parts of the sleeve, premultiplied. */
 uniform sampler2D uPrint;
@@ -74,6 +93,12 @@ float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
 vec3 grade(vec3 c, float saturation, float gain) {
   return clamp(mix(vec3(luma(c)), c, saturation) * gain, 0.0, 1.0);
+}
+
+/** The camera at this point of the stage, with alpha cut out around people. */
+vec4 person(vec2 stage) {
+  vec4 c = textureLod(uFrame, stage, 0.0);
+  return vec4(c.rgb, smoothstep(0.45, 0.8, c.a));
 }
 
 bool inside(vec2 p) { return all(greaterThanEqual(p, vec2(0))) && all(lessThan(p, vec2(1))); }

@@ -9,6 +9,7 @@ import type { Rect } from './geometry';
 import { Renderer } from './renderer';
 import { coverRect, Scene } from './scene';
 import { Shelf } from './shelf';
+import { Vision } from './vision';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -29,6 +30,7 @@ const CAMERA_HELP: Record<CameraProblem, string> = {
 const renderer = new Renderer($<HTMLCanvasElement>('view'));
 const camera = new Camera(() => showIntro('The camera was disconnected.'));
 const albums = new Map(ALBUMS.map((album) => [album.id, album]));
+let vision: Vision | null = null;
 let live = false;
 let dirty = true;
 let nextThumbnail = 0;
@@ -85,7 +87,7 @@ async function start() {
   startButton.disabled = true;
   startButton.textContent = 'Starting…';
   try {
-    await camera.start();
+    [vision] = await Promise.all([vision ?? loadVision(), camera.start()]);
     live = true;
     intro.hidden = true;
     refresh();
@@ -114,17 +116,31 @@ function draw(now: number) {
   dirty = false;
 }
 
+/** Without the models the window covers still work, so carry on and say so. */
+async function loadVision() {
+  try {
+    return await Vision.load();
+  } catch (error) {
+    console.error('Could not load the vision models.', error);
+    say('Cutouts are unavailable: the person detector did not load. Reload to try again.', 8000);
+    return null;
+  }
+}
+
 function frame(now: number) {
   requestAnimationFrame(frame);
   const fresh = live && camera.grab();
-  if (fresh) renderer.update(camera.frame);
+  if (fresh) {
+    vision?.process(camera.frame, now);
+    renderer.update(camera.frame, vision?.mask ?? null);
+  }
   if (fresh || dirty || nextThumbnail < shelf.items.length) draw(now);
 }
 
 function resize() {
   const density = Math.min(devicePixelRatio, 2);
   renderer.resize(stage.clientWidth * density, stage.clientHeight * density);
-  if (live) renderer.update(camera.frame);
+  if (live) renderer.update(camera.frame, vision?.mask ?? null);
   editor.sync();
   draw(performance.now());
 }
