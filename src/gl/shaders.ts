@@ -176,12 +176,14 @@ export const FACE_FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D uFrame;
 uniform sampler2D uFace;
+uniform vec4 uClip;
 in vec2 vUv;
 in vec2 vStage;
 in vec2 vCover;
 out vec4 outColor;
 void main() {
-  if (any(lessThan(vCover, vec2(0))) || any(greaterThan(vCover, vec2(1)))) discard;
+  vec2 p = (vCover - uClip.xy) / uClip.zw;
+  if (any(lessThan(p, vec2(0))) || any(greaterThan(p, vec2(1)))) discard;
   vec4 paint = texture(uFace, vUv);
   // Pick up some of the light that falls on the skin underneath.
   float light = dot(textureLod(uFrame, vStage, 3.0).rgb, vec3(0.299, 0.587, 0.114));

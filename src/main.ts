@@ -1,5 +1,11 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource-variable/archivo/wdth-italic.css';
+import '@fontsource/permanent-marker/latin-400.css';
+import '@fontsource/pirata-one/latin-400.css';
+import '@fontsource/playball/latin-400.css';
+import '@fontsource/rock-salt/latin-400.css';
+import '@fontsource/rye/latin-400.css';
+import '@fontsource/silkscreen/latin-400.css';
 import './styles.css';
 import { ALBUMS } from './albums';
 import { SLEEVE_FONTS } from './albums/print';
@@ -115,8 +121,16 @@ function thumbnailView(): Rect {
   return coverRect({ x: 0.5, y: 0.5, size: 0.95 }, renderer.stage);
 }
 
-// One thumbnail per frame is plenty, and keeps the cost flat as the list grows.
-const upNext = () => shelf.items[nextThumbnail % shelf.items.length];
+/**
+ * One thumbnail per frame is plenty, and keeps the cost flat as the list grows.
+ * The first round covers every album, which also prepares its shader up front;
+ * after that only the ones scrolled into view are kept live.
+ */
+const upNext = () => {
+  const { items } = shelf;
+  const pool = nextThumbnail < items.length ? items : shelf.visible;
+  return pool[nextThumbnail % pool.length];
+};
 
 const needsFace = () =>
   !!upNext().album.face || scene.covers.some((cover) => albums.get(cover.album)!.face);

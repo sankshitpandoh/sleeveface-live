@@ -4,6 +4,17 @@ export type Ctx = CanvasRenderingContext2D;
 
 export const FAMILY = '"Archivo Variable", "Archivo", sans-serif';
 
+/** Display faces for hand-drawn and lettered titles. */
+export const FACES = {
+  blackletter: '"Pirata One", serif',
+  script: '"Playball", cursive',
+  pen: '"Rock Salt", cursive',
+  marker: '"Permanent Marker", cursive',
+  pixel: '"Silkscreen", monospace',
+  engraved: '"Rye", serif',
+  roman: '"Times New Roman", Times, serif',
+};
+
 /** Font faces used on sleeves. They must be loaded before anything is drawn. */
 export const SLEEVE_FONTS = [
   `italic 900 expanded 40px ${FAMILY}`,
@@ -11,6 +22,7 @@ export const SLEEVE_FONTS = [
   `900 condensed 40px ${FAMILY}`,
   `600 expanded 40px ${FAMILY}`,
   `500 expanded 40px ${FAMILY}`,
+  ...Object.values(FACES).map((family) => `40px ${family}`),
 ];
 
 /** Draws one line of text scaled to fill the box exactly. */
@@ -19,9 +31,10 @@ export function fitText(
   text: string,
   font: string,
   box: { x: number; y: number; w: number; h: number },
+  family = FAMILY,
 ) {
   ctx.save();
-  ctx.font = `${font.replace('$', '100px')} ${FAMILY}`;
+  ctx.font = `${font.replace('$', '100px')} ${family}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   const m = ctx.measureText(text);
@@ -30,6 +43,34 @@ export function fitText(
   ctx.translate(box.x, box.y);
   ctx.scale(box.w / w, box.h / h);
   ctx.fillText(text, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
+  ctx.restore();
+}
+
+/**
+ * Sets text along a circle, centred on `angle` (radians, 0 = right, clockwise).
+ * A negative radius puts the letters on the inside, for text that smiles.
+ */
+export function arcText(
+  ctx: Ctx,
+  text: string,
+  font: string,
+  { x, y, radius, angle, spacing = 0 }: { x: number; y: number; radius: number; angle: number; spacing?: number },
+) {
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const widths = [...text].map((letter) => ctx.measureText(letter).width + spacing);
+  let at = -widths.reduce((sum, w) => sum + w, 0) / 2;
+  [...text].forEach((letter, i) => {
+    const a = angle + (at + widths[i] / 2) / radius;
+    at += widths[i];
+    ctx.save();
+    ctx.translate(x + Math.cos(a) * Math.abs(radius), y + Math.sin(a) * Math.abs(radius));
+    ctx.rotate(a + (radius > 0 ? Math.PI / 2 : -Math.PI / 2));
+    ctx.fillText(letter, 0, 0);
+    ctx.restore();
+  });
   ctx.restore();
 }
 

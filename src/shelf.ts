@@ -9,6 +9,8 @@ export class Shelf {
     button: HTMLButtonElement;
     thumbnail: CanvasRenderingContext2D;
   }>;
+  /** The items that are currently scrolled into view. */
+  visible: Shelf['items'];
   private readonly clear = document.createElement('button');
 
   constructor(
@@ -40,6 +42,32 @@ export class Shelf {
       list.append(item);
       return { album, button, thumbnail: canvas.getContext('2d', { alpha: false })! };
     });
+
+    this.visible = this.items;
+    const seen = new Set<Element>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) seen.add(target);
+          else seen.delete(target);
+        }
+        const visible = this.items.filter(({ button }) => seen.has(button));
+        if (visible.length) this.visible = visible;
+      },
+      { root: list },
+    );
+    for (const { button } of this.items) observer.observe(button);
+
+    // A plain mouse wheel only scrolls vertically, so let it move the shelf too.
+    list.addEventListener(
+      'wheel',
+      (event) => {
+        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        event.preventDefault();
+        list.scrollLeft += event.deltaY;
+      },
+      { passive: false },
+    );
 
     this.clear.type = 'button';
     this.clear.className = 'clear';

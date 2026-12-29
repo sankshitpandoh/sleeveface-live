@@ -1,3 +1,5 @@
+import type { Rect } from '../geometry';
+
 export interface Album {
   id: string;
   title: string;
@@ -16,4 +18,6 @@ export interface Album {
    * (0.64, 0.39), nose tip (0.5, 0.53), mouth (0.5, 0.69), chin (0.5, 0.88).
    */
   face?(ctx: CanvasRenderingContext2D, size: number): void;
+  /** The part of the cover that `face` may appear in. All of it by default. */
+  faceArea?: Rect;
 }

@@ -211,8 +211,10 @@ export class Renderer {
     this.quad(program, dest);
     if (!face || !this.hasFace) return;
 
+    const clip = album.faceArea ?? FULL;
     this.facePass
       .use()
+      .float('uClip', clip.x, clip.y, clip.w, clip.h)
       .float('uRect', view.x, view.y, view.w, view.h)
       .float('uDest', dest.x, dest.y, dest.w, dest.h)
       .texture('uFrame', 0, this.frame)

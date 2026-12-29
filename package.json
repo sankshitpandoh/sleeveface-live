@@ -15,6 +15,12 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource/permanent-marker": "^6.0.0",
+    "@fontsource/pirata-one": "^6.0.0",
+    "@fontsource/playball": "^6.0.1",
+    "@fontsource/rock-salt": "^6.0.0",
+    "@fontsource/rye": "^6.0.0",
+    "@fontsource/silkscreen": "^6.0.0",
     "@mediapipe/tasks-vision": "^1.5.0"
   },
   "devDependencies": {
