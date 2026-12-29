@@ -8,7 +8,10 @@ import { getRich } from './get-rich';
 import { goodKid } from './good-kid';
 import { hardDaysNight } from './hard-days-night';
 import { igor } from './igor';
+import { illmatic } from './illmatic';
+import { lowEndTheory } from './low-end-theory';
 import { madvillainy } from './madvillainy';
+import { manOnTheMoon } from './man-on-the-moon';
 import { miseducation } from './miseducation';
 import { nothingWasTheSame } from './nothing-was-the-same';
 import { sour } from './sour';
@@ -27,6 +30,9 @@ export const ALBUMS: readonly Album[] = [
   goodKid,
   nothingWasTheSame,
   igor,
+  manOnTheMoon,
+  lowEndTheory,
+  illmatic,
   aladdinSane,
   unknownPleasures,
   hardDaysNight,
